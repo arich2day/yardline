@@ -1,0 +1,12 @@
+name = "yardline"
+compatibility_date = "2026-11-28"
+pages_build_output_dir = "public"
+
+# D1 database for Daily Drive leaderboards.
+# Create it first, then paste the real id here:
+#   npx wrangler d1 create yardline-d1
+#   npx wrangler d1 migrations apply yardline-d1 --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "yardline-d1"
+database_id = "00000000-0000-0000-0000-000000000000"

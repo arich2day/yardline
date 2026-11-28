@@ -643,11 +643,17 @@
     <div id="sheetStats" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div class="ios-scroll sheet-enter w-full max-w-[480px] bg-slatecard border-t sm:border border-hairline rounded-t-3xl sm:rounded-3xl p-6 max-h-[88dvh] overflow-y-auto">
         <div class="w-10 h-1 rounded-full bg-hairline mx-auto mb-4 sm:hidden"></div>
-        <div class="flex items-center justify-between mb-5">
-          <h2 class="text-lg font-bold text-white">Career Stats</h2>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-white">Stats</h2>
           <button id="btnCloseStats" type="button" class="min-h-[36px] min-w-[36px] rounded-full bg-slateelev text-slate-400 hover:text-white flex items-center justify-center" aria-label="Close Stats">✕</button>
         </div>
 
+        <div class="flex gap-1 p-1 rounded-xl bg-obsidian border border-hairline mb-4">
+          <button id="statsTabCareer" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian">Career</button>
+          <button id="statsTabLeaderboard" type="button" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Leaderboard</button>
+        </div>
+
+        <div id="statsCareerPanel">
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums">
           <div class="rounded-2xl bg-obsidian border border-hairline p-3.5 text-center">
             <div id="statPlayed" class="text-2xl font-extrabold text-white">0</div>
@@ -678,6 +684,21 @@
         <p class="mt-4 text-xs text-slate-500 text-center">
           Daily slates reset at 00:00 UTC · Reach 100 yds in 7 plays to keep your streak alive.
         </p>
+        </div>
+
+        <div id="statsLeaderboardPanel" class="hidden">
+          <div class="flex gap-1 p-1 rounded-xl bg-obsidian border border-hairline mb-3">
+            <button id="lbBoardGlobal" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian">Global</button>
+            <button id="lbBoardFriends" type="button" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Friends</button>
+          </div>
+          <div id="lbRoomRow" class="hidden mb-3">
+            <label for="lbRoomInput" class="block text-xs font-semibold text-slate-400 mb-1.5">Friends room code</label>
+            <input id="lbRoomInput" type="text" maxlength="32" placeholder="e.g. sunday-crew" class="w-full h-[46px] rounded-xl bg-obsidian border border-hairline focus:border-turf focus:outline-none px-3.5 text-[16px] text-white" />
+          </div>
+          <div id="leaderboardStatus" class="text-xs text-slate-400 text-center mb-2">Loading leaderboard…</div>
+          <div id="leaderboardList" class="divide-y divide-hairline rounded-2xl bg-obsidian/65 border border-hairline max-h-[260px] overflow-y-auto"></div>
+          <p class="mt-3 text-xs text-slate-500 text-center">Daily Drive only · Ranked by TDs, then fewest plays to TD #1, then time, then yards.</p>
+        </div>
       </div>
     </div>
 
@@ -693,8 +714,8 @@
       const OPENING_PLAYS_LIMIT = 7;
       const BONUS_PLAYS_LIMIT = 5;
       const DAILY_POOL_VERSION = 'v1';
-      const GEMINI_API_KEY = ''; // Automatically injected by runtime when empty
-      const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
+      // Server-side judging only. No API key ships to the browser.
+      // POST /api/judge, with the offline heuristic below as fallback.
 
       const DIFFICULTIES = [
         { id: 'rookie', label: 'Rookie', clock: 0, mult: 1.25, sack: 0 },
@@ -738,297 +759,257 @@
       /* =========================================================================
        * 2. PRE-SCORED ANSWER BANKS & PROCEDURAL VAULT
        * ========================================================================= */
-      const PRE_SCORED_PROMPTS = [
-        {
-          prompt_id: 'geo-pacific-001',
-          cat: 'geo',
-          category: 'World & Geography',
-          mode: 'standard',
-          prompt: 'Name a country that touches the Pacific Ocean',
-          hint: 'Includes mainland nations and sovereign island countries in the Pacific basin.',
-          common: ['USA', 'Japan'],
-          rare: ['Kiribati', 'Nauru'],
-          answers: [
-            { canonical_name: 'United States', aliases: ['usa', 'us', 'america', 'united states of america'], tier: 'Common' },
-            { canonical_name: 'Japan', aliases: [], tier: 'Common' },
-            { canonical_name: 'Australia', aliases: [], tier: 'Common' },
-            { canonical_name: 'Canada', aliases: [], tier: 'Common' },
-            { canonical_name: 'Mexico', aliases: [], tier: 'Common' },
-            { canonical_name: 'China', aliases: [], tier: 'Common' },
-            { canonical_name: 'Chile', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Peru', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'New Zealand', aliases: ['nz', 'aotearoa'], tier: 'Uncommon' },
-            { canonical_name: 'Philippines', aliases: ['the philippines'], tier: 'Uncommon' },
-            { canonical_name: 'Russia', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Colombia', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Ecuador', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Costa Rica', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Panama', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Fiji', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Samoa', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Tonga', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Vanuatu', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Papua New Guinea', aliases: ['png'], tier: 'Very Rare' },
-            { canonical_name: 'Kiribati', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Nauru', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Tuvalu', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Palau', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Micronesia', aliases: ['federated states of micronesia', 'fsm'], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'geo-landlocked-002',
-          cat: 'geo',
-          category: 'World & Geography',
-          mode: 'standard',
-          prompt: 'Name a landlocked country',
-          hint: 'A sovereign country with zero coastline touching an open ocean or sea.',
-          common: ['Switzerland', 'Austria'],
-          rare: ['Lesotho', 'Eswatini'],
-          answers: [
-            { canonical_name: 'Switzerland', aliases: [], tier: 'Common' },
-            { canonical_name: 'Austria', aliases: [], tier: 'Common' },
-            { canonical_name: 'Bolivia', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Mongolia', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Nepal', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Hungary', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Czechia', aliases: ['czech republic'], tier: 'Uncommon' },
-            { canonical_name: 'Paraguay', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Luxembourg', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Ethiopia', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Kazakhstan', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Liechtenstein', aliases: ['lichtenstein'], tier: 'Very Rare' },
-            { canonical_name: 'Andorra', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Uzbekistan', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Kyrgyzstan', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Lesotho', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Eswatini', aliases: ['swaziland'], tier: 'Top Tier' },
-            { canonical_name: 'San Marino', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Burkina Faso', aliases: [], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'nature-flightless-003',
-          cat: 'nature',
-          category: 'Nature & Animals',
-          mode: 'standard',
-          prompt: 'Name a bird that cannot fly',
-          hint: 'Living bird species whose wings are adapted for swimming, running, or balance rather than flight.',
-          common: ['Penguin', 'Ostrich'],
-          rare: ['Kakapo', 'Takahe'],
-          answers: [
-            { canonical_name: 'Penguin', aliases: ['emperor penguin', 'king penguin', 'adelie penguin'], tier: 'Common' },
-            { canonical_name: 'Ostrich', aliases: [], tier: 'Common' },
-            { canonical_name: 'Emu', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Kiwi', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Cassowary', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Rhea', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Kakapo', aliases: ['owl parrot'], tier: 'Top Tier' },
-            { canonical_name: 'Takahe', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Weka', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Flightless Cormorant', aliases: ['galapagos cormorant'], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'sci-elements-004',
-          cat: 'sci',
-          category: 'Science & Space',
-          mode: 'standard',
-          prompt: 'Name a noble gas on the periodic table',
-          hint: 'Group 18 chemical elements on the far right column of the periodic table.',
-          common: ['Helium', 'Neon'],
-          rare: ['Krypton', 'Oganesson'],
-          answers: [
-            { canonical_name: 'Helium', aliases: ['he'], tier: 'Common' },
-            { canonical_name: 'Neon', aliases: ['ne'], tier: 'Common' },
-            { canonical_name: 'Argon', aliases: ['ar'], tier: 'Uncommon' },
-            { canonical_name: 'Xenon', aliases: ['xe'], tier: 'Rare' },
-            { canonical_name: 'Krypton', aliases: ['kr'], tier: 'Very Rare' },
-            { canonical_name: 'Radon', aliases: ['rn'], tier: 'Very Rare' },
-            { canonical_name: 'Oganesson', aliases: ['og'], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'life-lens-005',
-          cat: 'life',
-          category: 'Everyday Objects',
-          mode: 'standard',
-          prompt: 'Name an object that has a lens',
-          hint: 'Any optical device, instrument, or everyday item built with a focusing lens.',
-          common: ['Camera', 'Glasses'],
-          rare: ['Theodolite', 'Otoscope'],
-          answers: [
-            { canonical_name: 'Camera', aliases: ['dslr', 'webcam', 'camcorder'], tier: 'Common' },
-            { canonical_name: 'Glasses', aliases: ['eyeglasses', 'sunglasses', 'spectacles'], tier: 'Common' },
-            { canonical_name: 'Telescope', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Microscope', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Binoculars', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Magnifying Glass', aliases: ['magnifier'], tier: 'Uncommon' },
-            { canonical_name: 'Projector', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Contact Lens', aliases: ['contacts', 'contact lenses'], tier: 'Rare' },
-            { canonical_name: 'Peephole', aliases: ['door viewer'], tier: 'Very Rare' },
-            { canonical_name: 'Periscope', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Lighthouse', aliases: ['fresnel lens'], tier: 'Very Rare' },
-            { canonical_name: 'Otoscope', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Theodolite', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Endoscope', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Kaleidoscope', aliases: [], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'music-strings-006',
-          cat: 'music',
-          category: 'Music & Artists',
-          mode: 'standard',
-          prompt: 'Name a musical instrument with strings',
-          hint: 'Includes plucked, bowed, or struck stringed instruments.',
-          common: ['Guitar', 'Violin'],
-          rare: ['Hurdy-gurdy', 'Kora'],
-          answers: [
-            { canonical_name: 'Guitar', aliases: ['electric guitar', 'acoustic guitar', 'bass guitar'], tier: 'Common' },
-            { canonical_name: 'Violin', aliases: ['fiddle'], tier: 'Common' },
-            { canonical_name: 'Cello', aliases: ['violoncello'], tier: 'Uncommon' },
-            { canonical_name: 'Harp', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Piano', aliases: ['grand piano'], tier: 'Uncommon' },
-            { canonical_name: 'Banjo', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Ukulele', aliases: ['uke'], tier: 'Uncommon' },
-            { canonical_name: 'Viola', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Mandolin', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Sitar', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Double Bass', aliases: ['upright bass', 'contrabass'], tier: 'Rare' },
-            { canonical_name: 'Harpsichord', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Zither', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Dulcimer', aliases: ['hammered dulcimer'], tier: 'Very Rare' },
-            { canonical_name: 'Lute', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Hurdy-gurdy', aliases: ['hurdy gurdy'], tier: 'Top Tier' },
-            { canonical_name: 'Kora', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Nyckelharpa', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Balalaika', aliases: [], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'food-stonefruit-007',
-          cat: 'food',
-          category: 'Food & Drink',
-          mode: 'standard',
-          prompt: 'Name a fruit with a pit (stone)',
-          hint: 'Drupes—fleshy fruits with a single hard seed or stone inside.',
-          common: ['Peach', 'Cherry'],
-          rare: ['Loquat', 'Jujube'],
-          answers: [
-            { canonical_name: 'Peach', aliases: [], tier: 'Common' },
-            { canonical_name: 'Cherry', aliases: ['cherries'], tier: 'Common' },
-            { canonical_name: 'Avocado', aliases: [], tier: 'Common' },
-            { canonical_name: 'Plum', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Mango', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Nectarine', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Apricot', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Olive', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Date', aliases: ['dates'], tier: 'Rare' },
-            { canonical_name: 'Lychee', aliases: ['litchi'], tier: 'Very Rare' },
-            { canonical_name: 'Coconut', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Loquat', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Jujube', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Mirabelle', aliases: ['mirabelle plum'], tier: 'Top Tier' },
-            { canonical_name: 'Rambutan', aliases: [], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'pop-space-008',
-          cat: 'pop',
-          category: 'Movies & Pop Culture',
-          mode: 'standard',
-          prompt: 'Name a movie set mostly in outer space',
-          hint: 'Feature films whose primary setting is deep space, a spaceship, or another planet.',
-          common: ['Star Wars', 'Interstellar'],
-          rare: ['Solaris', 'Silent Running'],
-          answers: [
-            { canonical_name: 'Star Wars', aliases: ['a new hope', 'empire strikes back'], tier: 'Common' },
-            { canonical_name: 'Interstellar', aliases: [], tier: 'Common' },
-            { canonical_name: 'Gravity', aliases: [], tier: 'Common' },
-            { canonical_name: 'The Martian', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Alien', aliases: ['aliens'], tier: 'Uncommon' },
-            { canonical_name: '2001: A Space Odyssey', aliases: ['2001', 'space odyssey'], tier: 'Uncommon' },
-            { canonical_name: 'Apollo 13', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'WALL-E', aliases: ['walle'], tier: 'Uncommon' },
-            { canonical_name: 'Guardians of the Galaxy', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Moon', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Event Horizon', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Ad Astra', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Sunshine', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Pandorum', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Solaris', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Silent Running', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Dark Star', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Aniara', aliases: [], tier: 'Top Tier' },
-          ],
-        },
-        // Pee Wee Curated Prompts
-        {
-          prompt_id: 'pw-stripes-001',
-          cat: 'pw_animals',
-          category: 'Amazing Animals',
-          mode: 'peewee',
-          prompt: 'Name an animal with stripes!',
-          hint: 'Think of zoo animals, bugs, or sea creatures with lines on their fur or body.',
-          common: ['Zebra', 'Tiger'],
-          rare: ['Okapi', 'Clownfish'],
-          answers: [
-            { canonical_name: 'Zebra', aliases: [], tier: 'Common' },
-            { canonical_name: 'Tiger', aliases: [], tier: 'Common' },
-            { canonical_name: 'Skunk', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Bee', aliases: ['bumblebee', 'honeybee'], tier: 'Uncommon' },
-            { canonical_name: 'Chipmunk', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Clownfish', aliases: ['nemo'], tier: 'Very Rare' },
-            { canonical_name: 'Okapi', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Tasmanian Tiger', aliases: ['thylacine'], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'pw-games-002',
-          cat: 'pw_games',
-          category: 'Video Games',
-          mode: 'peewee',
-          prompt: 'Name a character from Super Mario!',
-          hint: 'Heroes, villains, or friendly helpers from the Mushroom Kingdom.',
-          common: ['Mario', 'Luigi'],
-          rare: ['Toadette', 'Shy Guy'],
-          answers: [
-            { canonical_name: 'Mario', aliases: [], tier: 'Common' },
-            { canonical_name: 'Luigi', aliases: [], tier: 'Common' },
-            { canonical_name: 'Bowser', aliases: ['king koopa'], tier: 'Uncommon' },
-            { canonical_name: 'Princess Peach', aliases: ['peach'], tier: 'Uncommon' },
-            { canonical_name: 'Yoshi', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Toad', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Wario', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Waluigi', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Rosalina', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Toadette', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Shy Guy', aliases: [], tier: 'Top Tier' },
-            { canonical_name: 'Birdo', aliases: [], tier: 'Top Tier' },
-          ],
-        },
-        {
-          prompt_id: 'pw-space-003',
-          cat: 'pw_school',
-          category: 'School & Space',
-          mode: 'peewee',
-          prompt: 'Name a planet in our solar system!',
-          hint: 'One of the 8 major planets that orbit our Sun.',
-          common: ['Earth', 'Mars'],
-          rare: ['Uranus', 'Neptune'],
-          answers: [
-            { canonical_name: 'Earth', aliases: [], tier: 'Common' },
-            { canonical_name: 'Mars', aliases: [], tier: 'Common' },
-            { canonical_name: 'Jupiter', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Saturn', aliases: [], tier: 'Uncommon' },
-            { canonical_name: 'Venus', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Mercury', aliases: [], tier: 'Rare' },
-            { canonical_name: 'Uranus', aliases: [], tier: 'Very Rare' },
-            { canonical_name: 'Neptune', aliases: [], tier: 'Top Tier' },
-          ],
-        },
-      ];
+      // Inline fallback used only if ./data/prompts.json fails to load.
+      // The full bank lives in public/data/prompts.json.
+      const FALLBACK_PROMPTS = [
+  {
+    "prompt_id": "geo-pacific-001",
+    "cat": "geo",
+    "category": "World & Geography",
+    "mode": "standard",
+    "prompt": "Name a country that touches the Pacific Ocean",
+    "hint": "Includes mainland nations and sovereign island countries in the Pacific basin.",
+    "common": [
+      "USA",
+      "Japan"
+    ],
+    "rare": [
+      "Kiribati",
+      "Nauru"
+    ],
+    "answers": [
+      {
+        "canonical_name": "United States",
+        "aliases": [
+          "usa",
+          "us",
+          "america",
+          "united states of america"
+        ],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Japan",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Australia",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Canada",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Mexico",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "China",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Chile",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Peru",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "New Zealand",
+        "aliases": [
+          "nz",
+          "aotearoa"
+        ],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Philippines",
+        "aliases": [
+          "the philippines"
+        ],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Russia",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Colombia",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Ecuador",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Costa Rica",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Panama",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Fiji",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Samoa",
+        "aliases": [],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Tonga",
+        "aliases": [],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Vanuatu",
+        "aliases": [],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Papua New Guinea",
+        "aliases": [
+          "png"
+        ],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Kiribati",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      },
+      {
+        "canonical_name": "Nauru",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      },
+      {
+        "canonical_name": "Tuvalu",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      },
+      {
+        "canonical_name": "Palau",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      },
+      {
+        "canonical_name": "Micronesia",
+        "aliases": [
+          "federated states of micronesia",
+          "fsm"
+        ],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      }
+    ]
+  },
+  {
+    "prompt_id": "pw-space-003",
+    "cat": "pw_school",
+    "category": "School & Space",
+    "mode": "peewee",
+    "prompt": "Name a planet in our solar system!",
+    "hint": "One of the 8 major planets that orbit our Sun.",
+    "common": [
+      "Earth",
+      "Mars"
+    ],
+    "rare": [
+      "Uranus",
+      "Neptune"
+    ],
+    "answers": [
+      {
+        "canonical_name": "Earth",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Mars",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Jupiter",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Saturn",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Venus",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Mercury",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Uranus",
+        "aliases": [],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Neptune",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      }
+    ]
+  }
+];
+
+      let PRE_SCORED_PROMPTS = FALLBACK_PROMPTS;
+
+      async function loadExternalPrompts() {
+        try {
+          const resp = await fetch('./data/prompts.json', { cache: 'no-store' });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const list = Array.isArray(data) ? data : data.prompts;
+          if (Array.isArray(list) && list.length > 0 && list.every((p) => p.prompt_id && Array.isArray(p.answers))) {
+            PRE_SCORED_PROMPTS = list;
+            rebuildVaults();
+          }
+        } catch (_) {
+          // Keep the inline fallback.
+        }
+      }
+
+      let GENERAL_VAULT = [];
+      let PEEWEE_VAULT = [];
+      function rebuildVaults() {
+        const built = buildProceduralVaults();
+        GENERAL_VAULT = built.general;
+        PEEWEE_VAULT = built.peewee;
+      }
 
       function buildProceduralVaults() {
         const general = [...PRE_SCORED_PROMPTS.filter(p => p.mode === 'standard')];
@@ -1099,7 +1080,7 @@
         return { general, peewee };
       }
 
-      const { general: GENERAL_VAULT, peewee: PEEWEE_VAULT } = buildProceduralVaults();
+      rebuildVaults();
 
       /* =========================================================================
        * 3. TEXT NORMALIZATION, FUZZY MATCHING & AUTOCORRECT SUGGESTIONS
@@ -1334,67 +1315,43 @@
           };
         }
 
-        // 2. Hybrid Gemini API evaluation for unbanked / procedural prompts
+        // 2. Server-side Gemini judging via /api/judge. Falls through
+        // to the offline heuristic below when the endpoint is unavailable,
+        // for example when opening the file directly.
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 7000);
-          const systemPrompt = isPeeWee
-            ? 'You are a friendly kids trivia judge for Yardline Pee Wee Mode. Forgive spelling mistakes and kid phrasing. Return JSON only.'
-            : 'You are an encyclopedic football-themed trivia judge for Yardline. Strictly verify if the answer fits the prompt. Forgive minor typos. Assign tier from: Incomplete, Common, Uncommon, Rare, Very Rare, Top Tier. Return JSON only.';
-
-          const resp = await fetch(GEMINI_URL, {
+          const resp = await fetch('/api/judge', {
             method: 'POST',
             signal: controller.signal,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [{
-                parts: [{
-                  text: `Prompt: "${promptObj.prompt}"\nAnswer: "${cleaned}"\nReturn JSON with valid (boolean), canonical_name (string), tier (Incomplete|Common|Uncommon|Rare|Very Rare|Top Tier), crowd_percent (string), commentary (1 short sentence), common_examples (2 strings), rare_examples (2 strings).`
-                }]
-              }],
-              generationConfig: {
-                responseMimeType: 'application/json',
-                responseSchema: {
-                  type: 'OBJECT',
-                  properties: {
-                    valid: { type: 'BOOLEAN' },
-                    canonical_name: { type: 'STRING' },
-                    tier: { type: 'STRING', enum: ['Incomplete', 'Common', 'Uncommon', 'Rare', 'Very Rare', 'Top Tier'] },
-                    crowd_percent: { type: 'STRING' },
-                    commentary: { type: 'STRING' },
-                    common_examples: { type: 'ARRAY', items: { type: 'STRING' } },
-                    rare_examples: { type: 'ARRAY', items: { type: 'STRING' } },
-                  },
-                  required: ['valid', 'canonical_name', 'tier', 'crowd_percent', 'commentary', 'common_examples', 'rare_examples'],
-                },
-              },
+              prompt: promptObj.prompt,
+              answer: cleaned,
+              mode: isPeeWee ? 'peewee' : 'standard',
+              difficulty: difficultyId,
             }),
           });
           clearTimeout(timeoutId);
 
           if (resp.ok) {
-            const payload = await resp.json();
-            const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (rawText) {
-              const parsed = JSON.parse(rawText);
-              const tier = parsed.valid && TIERS[parsed.tier] ? parsed.tier : 'Incomplete';
-              const tierMeta = TIERS[tier];
-              const yards = tier === 'Incomplete'
-                ? sackPenalty
-                : computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
-              return {
-                valid: yards > 0,
-                canonical: parsed.canonical_name || cleaned,
-                tier,
-                yards,
-                crowd: parsed.crowd_percent || tierMeta.crowd,
-                route: describeRoute(yards),
-                commentary: parsed.commentary || 'Spot measured on the field.',
-                common: (parsed.common_examples || promptObj.common || []).slice(0, 2),
-                rare: (parsed.rare_examples || promptObj.rare || []).slice(0, 2),
-              };
-            }
+            const parsed = await resp.json();
+            const tier = parsed.valid && TIERS[parsed.tier] ? parsed.tier : 'Incomplete';
+            const tierMeta = TIERS[tier];
+            const yards = tier === 'Incomplete'
+              ? sackPenalty
+              : computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
+            return {
+              valid: yards > 0,
+              canonical: parsed.canonical_name || cleaned,
+              tier,
+              yards,
+              crowd: parsed.crowd_percent || tierMeta.crowd,
+              route: describeRoute(yards),
+              commentary: parsed.commentary || 'Spot measured on the field.',
+              common: (parsed.common_examples || promptObj.common || []).slice(0, 2),
+              rare: (parsed.rare_examples || promptObj.rare || []).slice(0, 2),
+            };
           }
         } catch (_) {
           // Graceful offline heuristic fallback below
@@ -1448,6 +1405,109 @@
             if (data && typeof data === 'object') hostedDailySchedule = data;
           }
         } catch (_) {}
+      }
+
+      function getOrCreatePlayerId() {
+        try {
+          let id = localStorage.getItem('yardline_player_id');
+          if (!id) {
+            id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : `p-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+            localStorage.setItem('yardline_player_id', id);
+          }
+          return id;
+        } catch (_) {
+          return `p-${Date.now()}`;
+        }
+      }
+
+      function getLeaderboardRoom() {
+        try { return (localStorage.getItem('yardline_lb_room') || '').trim().slice(0, 32); } catch (_) { return ''; }
+      }
+
+      async function submitDailyScore(stats) {
+        if (state.mode !== 'daily') return;
+        try {
+          const totalElapsed = Math.max(1, Math.round((Date.now() - state.driveStartTime) / 1000));
+          await fetch('/api/leaderboard', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              utc_date: getUtcTodayKey(),
+              mode: state.isPeeWee ? 'peewee' : 'standard',
+              difficulty: state.difficulty,
+              room_code: getLeaderboardRoom(),
+              player_id: getOrCreatePlayerId(),
+              player_name: (state.playerName || 'Guest').slice(0, 20),
+              touchdowns: state.touchdownsBanked,
+              plays_to_td: state.playsToFirstTD,
+              elapsed_sec: totalElapsed,
+              total_yards: state.totalYardsGained,
+              streak: stats.streak || 0,
+            }),
+          });
+        } catch (_) {
+          // Leaderboard is best effort. The local stats above already saved.
+        }
+      }
+
+      async function loadLeaderboard() {
+        const listEl = el.leaderboardList;
+        const statusEl = el.leaderboardStatus;
+        if (!listEl) return;
+        if (statusEl) statusEl.textContent = 'Loading leaderboard…';
+        listEl.innerHTML = '';
+        try {
+          const board = state.lbBoard || 'global';
+          const room = board === 'friends' ? getLeaderboardRoom() : '';
+          const params = new URLSearchParams({
+            date: getUtcTodayKey(),
+            mode: state.isPeeWee ? 'peewee' : 'standard',
+            room,
+            player_id: getOrCreatePlayerId(),
+          });
+          const resp = await fetch(`/api/leaderboard?${params.toString()}`);
+          if (!resp.ok) throw new Error('leaderboard unavailable');
+          const data = await resp.json();
+          const entries = data.entries || [];
+          if (statusEl) {
+            statusEl.textContent = data.caller_rank
+              ? `You are #${data.caller_rank} today · ${entries.length} on the board`
+              : entries.length ? `${entries.length} on the board today` : 'No scores yet today. Be the first.';
+          }
+          if (!entries.length) return;
+          entries.forEach((e) => {
+            const row = document.createElement('div');
+            row.className = 'px-4 py-3 flex items-center justify-between gap-3';
+            const isMe = e.player_id === getOrCreatePlayerId();
+            const left = document.createElement('div');
+            left.className = 'min-w-0 flex-1';
+            const nameLine = document.createElement('div');
+            nameLine.className = 'text-sm font-bold text-white truncate';
+            nameLine.textContent = `${e.rank}. ${e.player_name}${isMe ? ' (you)' : ''}`;
+            const detailLine = document.createElement('div');
+            detailLine.className = 'text-[11px] text-slate-400 truncate';
+            detailLine.textContent = `${e.touchdowns} TD · TD #1 in ${e.plays_to_td === null ? '—' : e.plays_to_td} plays · ${e.elapsed_sec}s`;
+            left.appendChild(nameLine);
+            left.appendChild(detailLine);
+            const right = document.createElement('div');
+            right.className = 'text-sm font-extrabold text-turf tabular-nums shrink-0';
+            right.textContent = `${e.total_yards} yds`;
+            row.appendChild(left);
+            row.appendChild(right);
+            listEl.appendChild(row);
+          });
+        } catch (_) {
+          if (statusEl) statusEl.textContent = 'Leaderboard is unavailable right now. Your local stats are still saved.';
+        }
+      }
+
+      function setStatsTab(tab) {
+        state.statsTab = tab;
+        if (el.statsCareerPanel) el.statsCareerPanel.classList.toggle('hidden', tab !== 'career');
+        if (el.statsLeaderboardPanel) el.statsLeaderboardPanel.classList.toggle('hidden', tab !== 'leaderboard');
+        if (el.statsTabCareer) el.statsTabCareer.className = tab === 'career' ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        if (el.statsTabLeaderboard) el.statsTabLeaderboard.className = tab === 'leaderboard' ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        if (tab === 'leaderboard') loadLeaderboard();
       }
 
       function getUtcTodayKey() {
@@ -1610,6 +1670,8 @@
         scoredTDOnLastSnap: false,
         incomingH2H: null,
         activeOpponent: null,
+        statsTab: 'career',
+        lbBoard: 'global',
       };
 
       try {
@@ -1709,6 +1771,16 @@
         statMaxStreak: byId('statMaxStreak'),
         statBestDrive: byId('statBestDrive'),
         statLongestBomb: byId('statLongestBomb'),
+        statsTabCareer: byId('statsTabCareer'),
+        statsTabLeaderboard: byId('statsTabLeaderboard'),
+        statsCareerPanel: byId('statsCareerPanel'),
+        statsLeaderboardPanel: byId('statsLeaderboardPanel'),
+        lbBoardGlobal: byId('lbBoardGlobal'),
+        lbBoardFriends: byId('lbBoardFriends'),
+        lbRoomRow: byId('lbRoomRow'),
+        lbRoomInput: byId('lbRoomInput'),
+        leaderboardList: byId('leaderboardList'),
+        leaderboardStatus: byId('leaderboardStatus'),
       };
 
       /* =========================================================================
@@ -2200,6 +2272,7 @@
           }
         }
         saveStats(stats);
+        submitDailyScore(stats);
 
         const modeLabel = state.mode === 'daily'
           ? `DAILY DRIVE (${getUtcTodayKey()} UTC)`
@@ -2382,7 +2455,25 @@
       // Settings & Stats Sheets
       const openSettings = () => { refreshSettingsSheet(); el.sheetSettings.classList.remove('hidden'); };
       const closeSettings = () => el.sheetSettings.classList.add('hidden');
-      const openStats = () => { refreshStatsSheet(); el.sheetStats.classList.remove('hidden'); };
+      const openStats = () => { refreshStatsSheet(); setStatsTab(state.statsTab || 'career'); el.sheetStats.classList.remove('hidden'); };
+      if (el.statsTabCareer) el.statsTabCareer.addEventListener('click', () => setStatsTab('career'));
+      if (el.statsTabLeaderboard) el.statsTabLeaderboard.addEventListener('click', () => setStatsTab('leaderboard'));
+      const setLbBoard = (board) => {
+        state.lbBoard = board;
+        if (el.lbBoardGlobal) el.lbBoardGlobal.className = board === 'global' ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        if (el.lbBoardFriends) el.lbBoardFriends.className = board === 'friends' ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        if (el.lbRoomRow) el.lbRoomRow.classList.toggle('hidden', board !== 'friends');
+        loadLeaderboard();
+      };
+      if (el.lbBoardGlobal) el.lbBoardGlobal.addEventListener('click', () => setLbBoard('global'));
+      if (el.lbBoardFriends) el.lbBoardFriends.addEventListener('click', () => setLbBoard('friends'));
+      if (el.lbRoomInput) {
+        try { el.lbRoomInput.value = getLeaderboardRoom(); } catch (_) {}
+        el.lbRoomInput.addEventListener('change', () => {
+          try { localStorage.setItem('yardline_lb_room', el.lbRoomInput.value.trim().slice(0, 32)); } catch (_) {}
+          if (state.lbBoard === 'friends') loadLeaderboard();
+        });
+      }
       const closeStats = () => el.sheetStats.classList.add('hidden');
 
       el.btnOpenSettings.addEventListener('click', openSettings);
@@ -2443,6 +2534,7 @@
 
       // Boot
       window.onload = async function () {
+        await loadExternalPrompts();
         await loadHostedDailySchedule();
         checkIncomingHash();
         refreshStartScreen();

@@ -1,0 +1,1127 @@
+{
+  "version": "v1",
+  "prompts": [
+    {
+      "prompt_id": "geo-pacific-001",
+      "cat": "geo",
+      "category": "World & Geography",
+      "mode": "standard",
+      "prompt": "Name a country that touches the Pacific Ocean",
+      "hint": "Includes mainland nations and sovereign island countries in the Pacific basin.",
+      "common": [
+        "USA",
+        "Japan"
+      ],
+      "rare": [
+        "Kiribati",
+        "Nauru"
+      ],
+      "answers": [
+        {
+          "canonical_name": "United States",
+          "aliases": [
+            "usa",
+            "us",
+            "america",
+            "united states of america"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Japan",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Australia",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Canada",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Mexico",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "China",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Chile",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Peru",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "New Zealand",
+          "aliases": [
+            "nz",
+            "aotearoa"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Philippines",
+          "aliases": [
+            "the philippines"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Russia",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Colombia",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Ecuador",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Costa Rica",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Panama",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Fiji",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Samoa",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Tonga",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Vanuatu",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Papua New Guinea",
+          "aliases": [
+            "png"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Kiribati",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Nauru",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Tuvalu",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Palau",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Micronesia",
+          "aliases": [
+            "federated states of micronesia",
+            "fsm"
+          ],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "geo-landlocked-002",
+      "cat": "geo",
+      "category": "World & Geography",
+      "mode": "standard",
+      "prompt": "Name a landlocked country",
+      "hint": "A sovereign country with zero coastline touching an open ocean or sea.",
+      "common": [
+        "Switzerland",
+        "Austria"
+      ],
+      "rare": [
+        "Lesotho",
+        "Eswatini"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Switzerland",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Austria",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Bolivia",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Mongolia",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Nepal",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Hungary",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Czechia",
+          "aliases": [
+            "czech republic"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Paraguay",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Luxembourg",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Ethiopia",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Kazakhstan",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Liechtenstein",
+          "aliases": [
+            "lichtenstein"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Andorra",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Uzbekistan",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Kyrgyzstan",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Lesotho",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Eswatini",
+          "aliases": [
+            "swaziland"
+          ],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "San Marino",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Burkina Faso",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "nature-flightless-003",
+      "cat": "nature",
+      "category": "Nature & Animals",
+      "mode": "standard",
+      "prompt": "Name a bird that cannot fly",
+      "hint": "Living bird species whose wings are adapted for swimming, running, or balance rather than flight.",
+      "common": [
+        "Penguin",
+        "Ostrich"
+      ],
+      "rare": [
+        "Kakapo",
+        "Takahe"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Penguin",
+          "aliases": [
+            "emperor penguin",
+            "king penguin",
+            "adelie penguin"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Ostrich",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Emu",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Kiwi",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Cassowary",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Rhea",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Kakapo",
+          "aliases": [
+            "owl parrot"
+          ],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Takahe",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Weka",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Flightless Cormorant",
+          "aliases": [
+            "galapagos cormorant"
+          ],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "sci-elements-004",
+      "cat": "sci",
+      "category": "Science & Space",
+      "mode": "standard",
+      "prompt": "Name a noble gas on the periodic table",
+      "hint": "Group 18 chemical elements on the far right column of the periodic table.",
+      "common": [
+        "Helium",
+        "Neon"
+      ],
+      "rare": [
+        "Krypton",
+        "Oganesson"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Helium",
+          "aliases": [
+            "he"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Neon",
+          "aliases": [
+            "ne"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Argon",
+          "aliases": [
+            "ar"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Xenon",
+          "aliases": [
+            "xe"
+          ],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Krypton",
+          "aliases": [
+            "kr"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Radon",
+          "aliases": [
+            "rn"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Oganesson",
+          "aliases": [
+            "og"
+          ],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "life-lens-005",
+      "cat": "life",
+      "category": "Everyday Objects",
+      "mode": "standard",
+      "prompt": "Name an object that has a lens",
+      "hint": "Any optical device, instrument, or everyday item built with a focusing lens.",
+      "common": [
+        "Camera",
+        "Glasses"
+      ],
+      "rare": [
+        "Theodolite",
+        "Otoscope"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Camera",
+          "aliases": [
+            "dslr",
+            "webcam",
+            "camcorder"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Glasses",
+          "aliases": [
+            "eyeglasses",
+            "sunglasses",
+            "spectacles"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Telescope",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Microscope",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Binoculars",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Magnifying Glass",
+          "aliases": [
+            "magnifier"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Projector",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Contact Lens",
+          "aliases": [
+            "contacts",
+            "contact lenses"
+          ],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Peephole",
+          "aliases": [
+            "door viewer"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Periscope",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Lighthouse",
+          "aliases": [
+            "fresnel lens"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Otoscope",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Theodolite",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Endoscope",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Kaleidoscope",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "music-strings-006",
+      "cat": "music",
+      "category": "Music & Artists",
+      "mode": "standard",
+      "prompt": "Name a musical instrument with strings",
+      "hint": "Includes plucked, bowed, or struck stringed instruments.",
+      "common": [
+        "Guitar",
+        "Violin"
+      ],
+      "rare": [
+        "Hurdy-gurdy",
+        "Kora"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Guitar",
+          "aliases": [
+            "electric guitar",
+            "acoustic guitar",
+            "bass guitar"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Violin",
+          "aliases": [
+            "fiddle"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Cello",
+          "aliases": [
+            "violoncello"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Harp",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Piano",
+          "aliases": [
+            "grand piano"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Banjo",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Ukulele",
+          "aliases": [
+            "uke"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Viola",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Mandolin",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Sitar",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Double Bass",
+          "aliases": [
+            "upright bass",
+            "contrabass"
+          ],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Harpsichord",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Zither",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Dulcimer",
+          "aliases": [
+            "hammered dulcimer"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Lute",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Hurdy-gurdy",
+          "aliases": [
+            "hurdy gurdy"
+          ],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Kora",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Nyckelharpa",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Balalaika",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "food-stonefruit-007",
+      "cat": "food",
+      "category": "Food & Drink",
+      "mode": "standard",
+      "prompt": "Name a fruit with a pit (stone)",
+      "hint": "Drupes\u2014fleshy fruits with a single hard seed or stone inside.",
+      "common": [
+        "Peach",
+        "Cherry"
+      ],
+      "rare": [
+        "Loquat",
+        "Jujube"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Peach",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Cherry",
+          "aliases": [
+            "cherries"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Avocado",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Plum",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Mango",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Nectarine",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Apricot",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Olive",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Date",
+          "aliases": [
+            "dates"
+          ],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Lychee",
+          "aliases": [
+            "litchi"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Coconut",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Loquat",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Jujube",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Mirabelle",
+          "aliases": [
+            "mirabelle plum"
+          ],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Rambutan",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "pop-space-008",
+      "cat": "pop",
+      "category": "Movies & Pop Culture",
+      "mode": "standard",
+      "prompt": "Name a movie set mostly in outer space",
+      "hint": "Feature films whose primary setting is deep space, a spaceship, or another planet.",
+      "common": [
+        "Star Wars",
+        "Interstellar"
+      ],
+      "rare": [
+        "Solaris",
+        "Silent Running"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Star Wars",
+          "aliases": [
+            "a new hope",
+            "empire strikes back"
+          ],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Interstellar",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Gravity",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "The Martian",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Alien",
+          "aliases": [
+            "aliens"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "2001: A Space Odyssey",
+          "aliases": [
+            "2001",
+            "space odyssey"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Apollo 13",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "WALL-E",
+          "aliases": [
+            "walle"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Guardians of the Galaxy",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Moon",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Event Horizon",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Ad Astra",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Sunshine",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Pandorum",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Solaris",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Silent Running",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Dark Star",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Aniara",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "pw-stripes-001",
+      "cat": "pw_animals",
+      "category": "Amazing Animals",
+      "mode": "peewee",
+      "prompt": "Name an animal with stripes!",
+      "hint": "Think of zoo animals, bugs, or sea creatures with lines on their fur or body.",
+      "common": [
+        "Zebra",
+        "Tiger"
+      ],
+      "rare": [
+        "Okapi",
+        "Clownfish"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Zebra",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Tiger",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Skunk",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Bee",
+          "aliases": [
+            "bumblebee",
+            "honeybee"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Chipmunk",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Clownfish",
+          "aliases": [
+            "nemo"
+          ],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Okapi",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Tasmanian Tiger",
+          "aliases": [
+            "thylacine"
+          ],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "pw-games-002",
+      "cat": "pw_games",
+      "category": "Video Games",
+      "mode": "peewee",
+      "prompt": "Name a character from Super Mario!",
+      "hint": "Heroes, villains, or friendly helpers from the Mushroom Kingdom.",
+      "common": [
+        "Mario",
+        "Luigi"
+      ],
+      "rare": [
+        "Toadette",
+        "Shy Guy"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Mario",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Luigi",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Bowser",
+          "aliases": [
+            "king koopa"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Princess Peach",
+          "aliases": [
+            "peach"
+          ],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Yoshi",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Toad",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Wario",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Waluigi",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Rosalina",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Toadette",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Shy Guy",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        },
+        {
+          "canonical_name": "Birdo",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    },
+    {
+      "prompt_id": "pw-space-003",
+      "cat": "pw_school",
+      "category": "School & Space",
+      "mode": "peewee",
+      "prompt": "Name a planet in our solar system!",
+      "hint": "One of the 8 major planets that orbit our Sun.",
+      "common": [
+        "Earth",
+        "Mars"
+      ],
+      "rare": [
+        "Uranus",
+        "Neptune"
+      ],
+      "answers": [
+        {
+          "canonical_name": "Earth",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Mars",
+          "aliases": [],
+          "tier": "Common"
+        },
+        {
+          "canonical_name": "Jupiter",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Saturn",
+          "aliases": [],
+          "tier": "Uncommon"
+        },
+        {
+          "canonical_name": "Venus",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Mercury",
+          "aliases": [],
+          "tier": "Rare"
+        },
+        {
+          "canonical_name": "Uranus",
+          "aliases": [],
+          "tier": "Very Rare"
+        },
+        {
+          "canonical_name": "Neptune",
+          "aliases": [],
+          "tier": "Top Tier",
+          "is_curated_top_tier": true
+        }
+      ]
+    }
+  ]
+}
