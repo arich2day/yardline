@@ -1,0 +1,2546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="YARDLINE" />
+  <meta name="theme-color" content="#0A0C10" />
+  <title>YARDLINE — Deep-Cut Football Trivia</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Inter', 'system-ui', 'sans-serif'],
+            display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0A0C10',
+            slatecard: '#13161C',
+            slateelev: '#1A1E26',
+            hairline: '#222630',
+            turf: '#22C55E',
+            gold: '#F5B700',
+            flag: '#EF4444',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: #0A0C10;
+      color: #F8FAFC;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .no-select {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell with Safe Area Insets & Foldable Hinge Support */
+    #appShell {
+      min-height: 100dvh;
+      padding-top: max(16px, var(--sat));
+      padding-bottom: max(20px, var(--sab));
+      padding-left: max(16px, var(--sal));
+      padding-right: max(16px, var(--sar));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: justify-content 0.2s ease;
+    }
+
+    /* When soft keyboard is active on iOS, align top so input stays visible */
+    body.keyboard-open #appShell {
+      justify-content: flex-start;
+      padding-top: max(12px, var(--sat));
+    }
+
+    /* Dual-screen / Foldable book posture */
+    @media (horizontal-viewport-segments: 2) {
+      #appShell {
+        padding-left: calc(env(viewport-segment-right 0 0) + 16px);
+      }
+    }
+
+    /* Siloed Card Container */
+    .silo-card {
+      width: 100%;
+      max-width: 480px;
+      background-color: #13161C;
+      border: 1px solid #222630;
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Sleek 100-Yard Turf Progress Strip */
+    .turf-track {
+      position: relative;
+      height: 28px;
+      border-radius: 10px;
+      background: repeating-linear-gradient(
+        90deg,
+        #0D2418 0%,
+        #0D2418 10%,
+        #112D1F 10%,
+        #112D1F 20%
+      );
+      border: 1px solid #222630;
+      overflow: hidden;
+    }
+
+    .turf-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+
+    .turf-endzone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      width: 8%;
+      background: rgba(245, 183, 0, 0.16);
+      border-left: 1px solid rgba(245, 183, 0, 0.45);
+      pointer-events: none;
+    }
+
+    /* Native iOS Toggle Switch */
+    .ios-switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background-color: #272B36;
+      transition: background-color 0.22s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ios-switch[aria-checked="true"] {
+      background-color: #22C55E;
+    }
+    .ios-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background-color: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ios-switch[aria-checked="true"] .ios-switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Tactile Buttons (44px+ Apple HIG target) */
+    .btn-primary {
+      min-height: 50px;
+      border-radius: 14px;
+      font-weight: 700;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.98);
+      opacity: 0.92;
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Compact suggestion pill & ? handicap chip */
+    .suggest-pill {
+      min-height: 36px;
+      border-radius: 999px;
+      background-color: #1A1E26;
+      border: 1px solid #2A303C;
+      transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .suggest-pill:hover, .suggest-pill:active {
+      border-color: #22C55E;
+      background-color: rgba(34, 197, 94, 0.12);
+      transform: scale(0.98);
+    }
+
+    .help-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background-color: #1A1E26;
+      border: 1px solid #2A303C;
+      color: #94A3B8;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .help-chip:hover, .help-chip[aria-expanded="true"] {
+      color: #F8FAFC;
+      border-color: #22C55E;
+      background-color: rgba(34, 197, 94, 0.14);
+    }
+
+    /* Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter {
+      animation: fadeSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes sheetRise {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .sheet-enter {
+      animation: sheetRise 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pulseSubtle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .animate-scan {
+      animation: pulseSubtle 1.2s ease-in-out infinite;
+    }
+
+    .ios-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid #22C55E;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="appShell">
+
+    <!-- Toast Notification Banner (No alert() or confirm()) -->
+    <div id="toastBanner" role="status" aria-live="polite" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slateelev border border-hairline text-xs font-semibold text-white shadow-2xl pointer-events-none"></div>
+
+    <!-- =====================================================================
+         SCREEN 1: START (Minimal NYT Games Entry)
+    ====================================================================== -->
+    <section id="screenStart" class="silo-card p-6 sm:p-8 flex flex-col items-center text-center view-enter">
+      <!-- Crisp SVG Football / Yardline Emblem -->
+      <div class="w-12 h-12 rounded-2xl bg-slateelev border border-hairline flex items-center justify-center mb-4">
+        <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <line x1="6" y1="29" x2="30" y2="29" stroke="#22C55E" stroke-width="2" stroke-linecap="round" />
+          <line x1="10" y1="26" x2="10" y2="31" stroke="#22C55E" stroke-width="1.5" stroke-linecap="round" />
+          <line x1="18" y1="26" x2="18" y2="31" stroke="#22C55E" stroke-width="1.5" stroke-linecap="round" />
+          <line x1="26" y1="26" x2="26" y2="31" stroke="#22C55E" stroke-width="1.5" stroke-linecap="round" />
+          <ellipse cx="18" cy="15" rx="10.5" ry="6.2" transform="rotate(-22 18 15)" fill="#F5B700" />
+          <path d="M13.5 16.8L22.5 13.2" stroke="#0A0C10" stroke-width="1.7" stroke-linecap="round" />
+          <path d="M16 14.3L17 16.8M18.2 13.4L19.2 15.9M20.4 12.5L21.4 15" stroke="#0A0C10" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+        YARDLINE
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-slate-400 max-w-xs leading-snug">
+        Rarer answers throw deeper. 7 plays to score.
+      </p>
+
+      <!-- Active Mode / Difficulty Pill -->
+      <div id="startMetaPill" class="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slateelev border border-hairline text-xs font-medium text-slate-300">
+        <span class="w-1.5 h-1.5 rounded-full bg-turf"></span>
+        <span id="startMetaText">Starter · 99 yds to TD in 7 plays</span>
+      </div>
+
+      <!-- Daily Streak & UTC Slate Badge -->
+      <div id="startStreakRow" class="mt-2.5 flex items-center justify-center gap-3 text-xs font-semibold tabular-nums">
+        <span id="startStreakPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold/10 border border-gold/30 text-gold">
+          🔥 0 Day Streak
+        </span>
+        <span id="startUtcLabel" class="text-slate-500">UTC Slate</span>
+      </div>
+
+      <!-- Incoming Head-to-Head Challenger Banner -->
+      <div id="incomingH2HBanner" class="hidden mt-5 w-full rounded-2xl bg-slateelev border border-gold/40 p-4 text-left">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gold">Head-to-Head Challenge</div>
+            <div id="incomingH2HTitle" class="text-base font-bold text-white mt-0.5">Beat Alex's 248 yds</div>
+          </div>
+          <button id="btnDismissH2H" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1" aria-label="Dismiss challenge">✕</button>
+        </div>
+        <button id="btnAcceptH2H" type="button" class="btn-primary mt-3 w-full bg-gold text-obsidian text-sm font-bold">
+          Accept Challenge
+        </button>
+      </div>
+
+      <!-- Two Primary Action Buttons -->
+      <div class="mt-6 w-full space-y-3">
+        <button id="btnPlayDaily" type="button" class="btn-primary w-full bg-turf text-obsidian text-base flex items-center justify-center gap-2">
+          <span>Play Daily</span>
+          <span id="dailyDoneBadge" class="hidden text-xs font-extrabold px-2 py-0.5 rounded-full bg-obsidian/20 text-obsidian">✓</span>
+        </button>
+
+        <button id="btnPlayPractice" type="button" class="btn-primary w-full bg-slateelev border border-hairline text-white hover:bg-white/5 text-base">
+          Practice
+        </button>
+      </div>
+
+      <!-- Two Subtle Bottom Text Links -->
+      <div class="mt-7 pt-4 border-t border-hairline w-full flex items-center justify-center gap-8 text-sm font-medium text-slate-400">
+        <button id="btnOpenSettings" type="button" class="min-h-[44px] px-3 hover:text-white transition-colors">
+          Settings
+        </button>
+        <span class="text-hairline">•</span>
+        <button id="btnOpenStats" type="button" class="min-h-[44px] px-3 hover:text-white transition-colors">
+          Stats
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 2: PLAY (One Question at a Time)
+    ====================================================================== -->
+    <section id="screenPlay" class="hidden silo-card p-5 sm:p-7 flex flex-col view-enter">
+      <!-- Minimal Top Bar -->
+      <div class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-400">
+        <button id="btnQuitPlay" type="button" class="min-h-[36px] -ml-1.5 px-1.5 text-slate-400 hover:text-white transition-colors" aria-label="Exit to home">
+          ✕
+        </button>
+        <div id="playTopStatus" class="tabular-nums text-slate-200 font-semibold">
+          Play 1 of 7 · 0 yds
+        </div>
+        <div id="playTimerPill" class="min-w-[44px] text-right tabular-nums text-xs font-bold text-turf">
+          30s
+        </div>
+      </div>
+
+      <!-- Sleek Horizontal 100-Yard Turf Progress Bar -->
+      <div class="mt-3">
+        <div class="turf-track" aria-label="100-yard field progress">
+          <div class="turf-endzone"></div>
+          <div class="turf-tick" style="left: 20%;"></div>
+          <div class="turf-tick" style="left: 40%;"></div>
+          <div class="turf-tick" style="left: 50%; background: rgba(255,255,255,0.28);"></div>
+          <div class="turf-tick" style="left: 60%;"></div>
+          <div class="turf-tick" style="left: 80%;"></div>
+
+          <!-- Optional Ghost Challenger Marker -->
+          <div id="playGhostMarker" class="hidden absolute top-0 bottom-0 w-0.5 bg-gold/85 z-10 transition-all duration-300" style="left: 1%;" title="Challenger position">
+            <span class="absolute -top-0.5 left-1 text-[9px] font-extrabold text-gold uppercase tracking-tighter">OPP</span>
+          </div>
+
+          <!-- Player Ball Marker -->
+          <div id="playBallMarker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 transition-all duration-500 ease-out" style="left: 2%;">
+            <div class="w-4 h-4 rounded-full bg-turf border-2 border-obsidian shadow-[0_0_10px_rgba(34,197,94,0.8)]"></div>
+          </div>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between text-[11px] font-medium text-slate-500 tabular-nums">
+          <span id="playFieldPosLabel">Own 1 yd line</span>
+          <span id="playTDCountLabel">0 TDs</span>
+        </div>
+      </div>
+
+      <!-- Centered Prompt Area -->
+      <div class="my-6 sm:my-8 text-center px-1">
+        <div class="inline-flex items-center justify-center gap-2 mb-2.5">
+          <span id="playCategoryEyebrow" class="text-[11px] font-bold uppercase tracking-[0.14em] text-turf">
+            WORLD & GEOGRAPHY
+          </span>
+          <button
+            id="btnPromptHelp"
+            type="button"
+            aria-expanded="false"
+            aria-controls="promptHelpBox"
+            aria-label="Explain question"
+            title="Clarify question"
+            class="help-chip"
+          >
+            ?
+          </button>
+        </div>
+
+        <h2 id="playPromptText" class="font-display text-2xl sm:text-[28px] font-bold text-white leading-snug tracking-tight">
+          Name a country that touches the Pacific Ocean
+        </h2>
+
+        <!-- Clickable ? Clarifier / Handicap Box -->
+        <div id="promptHelpBox" class="hidden mt-3 mx-auto max-w-sm rounded-2xl bg-slateelev/90 border border-hairline px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed text-left">
+          <div class="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-gold mb-0.5">
+            <span>Clarification</span>
+            <span id="promptHelpTag">Handicap</span>
+          </div>
+          <p id="promptHelpText" class="text-slate-300"></p>
+        </div>
+      </div>
+
+      <!-- Input & Primary Snap Button -->
+      <form id="answerForm" class="space-y-3" autocomplete="off">
+        <input
+          id="answerInput"
+          type="text"
+          maxlength="80"
+          enterkeyhint="send"
+          autocorrect="off"
+          autocapitalize="words"
+          spellcheck="false"
+          placeholder="Type your rarest answer..."
+          class="w-full h-[52px] rounded-2xl bg-obsidian border border-hairline focus:border-turf focus:outline-none px-4 text-[16px] font-medium text-white placeholder-slate-500 transition-colors"
+        />
+
+        <!-- Bank-Aware Close-Match & Autocorrect Suggestions -->
+        <div id="suggestionStrip" class="hidden flex-wrap items-center gap-1.5 pt-0.5" aria-label="Suggested bank matches"></div>
+
+        <button id="btnSnap" type="submit" class="btn-primary w-full bg-turf text-obsidian text-base">
+          Snap
+        </button>
+      </form>
+
+      <!-- Minimal Judging State -->
+      <div id="judgingState" class="hidden py-6 text-center">
+        <div class="text-sm font-semibold text-slate-300 animate-scan">
+          Measuring spot & rarity...
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 3: RESULT (Air Yards, Turf Animation, Rarity & Examples)
+    ====================================================================== -->
+    <section id="screenResult" class="hidden silo-card p-5 sm:p-7 flex flex-col view-enter">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between text-xs font-semibold text-slate-400 tabular-nums">
+        <span id="resultPlayCounter">Play 1 of 7</span>
+        <span id="resultTotalYds" class="text-slate-200">Total: 68 yds</span>
+      </div>
+
+      <!-- Animated Horizontal Turf Strip -->
+      <div class="mt-3">
+        <div class="turf-track">
+          <div class="turf-endzone"></div>
+          <div class="turf-tick" style="left: 20%;"></div>
+          <div class="turf-tick" style="left: 40%;"></div>
+          <div class="turf-tick" style="left: 50%; background: rgba(255,255,255,0.28);"></div>
+          <div class="turf-tick" style="left: 60%;"></div>
+          <div class="turf-tick" style="left: 80%;"></div>
+
+          <!-- Pass Tracer Fill -->
+          <div id="resultTracer" class="absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-turf/70 transition-all duration-700 ease-out" style="left: 2%; width: 0%;"></div>
+
+          <!-- Ghost Marker -->
+          <div id="resultGhostMarker" class="hidden absolute top-0 bottom-0 w-0.5 bg-gold/85 z-10" style="left: 1%;"></div>
+
+          <!-- Animated Ball Marker -->
+          <div id="resultBallMarker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 transition-all duration-700 ease-out" style="left: 2%;">
+            <div id="resultBallDot" class="w-4 h-4 rounded-full bg-turf border-2 border-obsidian shadow-[0_0_12px_rgba(34,197,94,0.9)]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Yardage Gain / Touchdown Callout -->
+      <div class="mt-6 text-center">
+        <div id="resultTDBadge" class="hidden inline-block mb-2 px-3 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-gold text-xs font-extrabold uppercase tracking-wider">
+          TOUCHDOWN!
+        </div>
+        <div id="resultYardsBig" class="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-turf tabular-nums">
+          +68 YDS
+        </div>
+        <div id="resultRouteRarity" class="mt-1.5 text-sm font-semibold text-slate-300">
+          Deep Post · 4.2% of people say this
+        </div>
+      </div>
+
+      <!-- Submitted Answer & 1-Line Broadcast Commentary -->
+      <div class="mt-5 rounded-2xl bg-slateelev border border-hairline p-4">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-white truncate" id="resultUserAnswer">Kiribati</span>
+          <span id="resultTierBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-turf/15 text-turf border border-turf/30 shrink-0">Top Tier</span>
+        </div>
+        <p id="resultCommentary" class="mt-1.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+          Deep strike down the seam—almost nobody pulls that island nation off the top of their head.
+        </p>
+        <div id="resultH2HCompare" class="hidden mt-2.5 pt-2.5 border-t border-hairline flex items-center justify-between text-xs font-semibold">
+          <span id="resultH2HOppText" class="text-slate-400">Alex threw +22 yds</span>
+          <span id="resultH2HDelta" class="text-turf tabular-nums">+46 yds ahead</span>
+        </div>
+      </div>
+
+      <!-- Two Compact Side-by-Side Pills: Common vs Top Tier -->
+      <div class="mt-3 grid grid-cols-2 gap-2.5">
+        <div class="rounded-2xl bg-obsidian/70 border border-hairline p-3">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Common</div>
+          <div id="resultCommonPills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="rounded-2xl bg-obsidian/70 border border-hairline p-3">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-gold/90 mb-1.5">Top Tier</div>
+          <div id="resultRarePills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Standard Next Play Button (when no TD scored on this snap) -->
+      <button id="btnNextPlay" type="button" class="btn-primary mt-5 w-full bg-turf text-obsidian text-base">
+        Next Play
+      </button>
+
+      <!-- Post-Touchdown Choice: Bank the Win vs. Run Up the Score -->
+      <div id="tdChoiceActions" class="hidden mt-5 grid grid-cols-2 gap-3">
+        <button id="btnBankWin" type="button" class="btn-primary w-full bg-gold text-obsidian text-sm sm:text-base">
+          Bank the Win
+        </button>
+        <button id="btnRunUpScore" type="button" class="btn-primary w-full bg-turf text-obsidian text-sm sm:text-base">
+          Run Up the Score
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 4: FINAL (Touchdowns, Plays to TD, Breakdown, Share & Done)
+    ====================================================================== -->
+    <section id="screenFinal" class="hidden silo-card p-5 sm:p-7 flex flex-col view-enter">
+      <div class="text-center">
+        <div id="finalModeEyebrow" class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
+          DAILY DRIVE · FINAL
+        </div>
+
+        <div class="mt-2 font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-white tabular-nums">
+          <span id="finalTotalYards">284</span> <span class="text-2xl sm:text-3xl font-bold text-turf">YDS</span>
+        </div>
+
+        <div id="finalSubline" class="mt-1.5 text-sm font-semibold text-slate-300 tabular-nums">
+          2 Touchdowns · Target Cleared (150 yds)
+        </div>
+
+        <!-- Daily Streak Celebration Pill -->
+        <div id="finalStreakPill" class="hidden mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gold/15 border border-gold/40 text-xs font-bold text-gold tabular-nums"></div>
+
+        <!-- H2H Final Result Pill -->
+        <div id="finalH2HResult" class="hidden mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slateelev border border-gold/40 text-xs font-bold text-gold"></div>
+      </div>
+
+      <!-- Clean 7-Row Play-by-Play Breakdown -->
+      <div id="finalBreakdownList" class="ios-scroll mt-5 divide-y divide-hairline rounded-2xl bg-obsidian/65 border border-hairline max-h-[260px] overflow-y-auto">
+      </div>
+
+      <!-- Two Primary Buttons -->
+      <div class="mt-5 grid grid-cols-2 gap-3">
+        <button id="btnShareFinal" type="button" class="btn-primary w-full bg-gold text-obsidian text-base">
+          Share
+        </button>
+        <button id="btnDoneFinal" type="button" class="btn-primary w-full bg-slateelev border border-hairline text-white hover:bg-white/5 text-base">
+          Done
+        </button>
+      </div>
+
+      <!-- Subtle Challenge a Friend Link -->
+      <div class="mt-4 text-center">
+        <button id="btnChallengeFriend" type="button" class="min-h-[40px] px-3 text-xs font-semibold text-slate-400 hover:text-gold transition-colors">
+          Challenge a Friend →
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MINIMAL BOTTOM SHEET: SETTINGS
+    ====================================================================== -->
+    <div id="sheetSettings" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="ios-scroll sheet-enter w-full max-w-[480px] bg-slatecard border-t sm:border border-hairline rounded-t-3xl sm:rounded-3xl p-6 max-h-[88dvh] overflow-y-auto">
+        <div class="w-10 h-1 rounded-full bg-hairline mx-auto mb-4 sm:hidden"></div>
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-lg font-bold text-white">Settings</h2>
+          <button id="btnCloseSettings" type="button" class="min-h-[36px] min-w-[36px] rounded-full bg-slateelev text-slate-400 hover:text-white flex items-center justify-center" aria-label="Close Settings">✕</button>
+        </div>
+
+        <!-- Difficulty Segmented Control -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-2">
+            <span>Difficulty</span>
+            <span id="settingsDiffSummary" class="text-slate-300 tabular-nums">30s · 7-Play Drive</span>
+          </div>
+          <div id="difficultySegments" class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-obsidian border border-hairline"></div>
+          <p class="mt-2 text-[11px] text-slate-500">
+            Higher tiers tighten coverage, shorten the clock, and add sack penalties—99-yard Top Tier walk-offs stay open on every tier.
+          </p>
+        </div>
+
+        <!-- Pee Wee Mode (Kids) iOS Switch -->
+        <div class="py-3.5 border-t border-hairline flex items-center justify-between gap-4">
+          <div>
+            <div class="text-sm font-semibold text-white">Pee Wee Mode (Kids)</div>
+            <div class="text-xs text-slate-400">500+ kid prompts, no clock, forgiving spelling</div>
+          </div>
+          <button id="togglePeeWee" type="button" role="switch" aria-checked="false" class="ios-switch" aria-label="Toggle Pee Wee Mode">
+            <span class="ios-switch-thumb"></span>
+          </button>
+        </div>
+
+        <!-- Sound Effects iOS Switch -->
+        <div class="py-3.5 border-t border-hairline flex items-center justify-between gap-4">
+          <div>
+            <div class="text-sm font-semibold text-white">Sound Effects</div>
+            <div class="text-xs text-slate-400">Stadium ticks, pass whoosh & touchdown chime</div>
+          </div>
+          <button id="toggleSound" type="button" role="switch" aria-checked="true" class="ios-switch" aria-label="Toggle Sound Effects">
+            <span class="ios-switch-thumb"></span>
+          </button>
+        </div>
+
+        <!-- Player Name for H2H Challenges -->
+        <div class="pt-3.5 border-t border-hairline">
+          <label for="inputPlayerName" class="block text-xs font-semibold text-slate-400 mb-1.5">
+            Display Name (for Head-to-Head links)
+          </label>
+          <input
+            id="inputPlayerName"
+            type="text"
+            maxlength="20"
+            placeholder="Your name"
+            class="w-full h-[46px] rounded-xl bg-obsidian border border-hairline focus:border-turf focus:outline-none px-3.5 text-[16px] text-white"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         MINIMAL BOTTOM SHEET: STATS
+    ====================================================================== -->
+    <div id="sheetStats" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="ios-scroll sheet-enter w-full max-w-[480px] bg-slatecard border-t sm:border border-hairline rounded-t-3xl sm:rounded-3xl p-6 max-h-[88dvh] overflow-y-auto">
+        <div class="w-10 h-1 rounded-full bg-hairline mx-auto mb-4 sm:hidden"></div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-white">Stats</h2>
+          <button id="btnCloseStats" type="button" class="min-h-[36px] min-w-[36px] rounded-full bg-slateelev text-slate-400 hover:text-white flex items-center justify-center" aria-label="Close Stats">✕</button>
+        </div>
+
+        <div class="flex gap-1 p-1 rounded-xl bg-obsidian border border-hairline mb-4">
+          <button id="statsTabCareer" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian">Career</button>
+          <button id="statsTabLeaderboard" type="button" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Leaderboard</button>
+        </div>
+
+        <div id="statsCareerPanel">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums">
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3.5 text-center">
+            <div id="statPlayed" class="text-2xl font-extrabold text-white">0</div>
+            <div class="text-[11px] font-medium text-slate-400 mt-0.5">Played</div>
+          </div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3.5 text-center">
+            <div id="statWinPct" class="text-2xl font-extrabold text-turf">0%</div>
+            <div class="text-[11px] font-medium text-slate-400 mt-0.5">Win %</div>
+          </div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3.5 text-center">
+            <div id="statStreak" class="text-2xl font-extrabold text-gold">0</div>
+            <div class="text-[11px] font-medium text-slate-400 mt-0.5">Current Streak</div>
+          </div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3.5 text-center">
+            <div id="statMaxStreak" class="text-2xl font-extrabold text-gold">0</div>
+            <div class="text-[11px] font-medium text-slate-400 mt-0.5">Max Streak</div>
+          </div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3.5 text-center">
+            <div id="statBestDrive" class="text-2xl font-extrabold text-white">—</div>
+            <div class="text-[11px] font-medium text-slate-400 mt-0.5">Fastest TD</div>
+          </div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3.5 text-center">
+            <div id="statLongestBomb" class="text-2xl font-extrabold text-turf">0 TDs</div>
+            <div class="text-[11px] font-medium text-slate-400 mt-0.5">TDs Banked</div>
+          </div>
+        </div>
+
+        <p class="mt-4 text-xs text-slate-500 text-center">
+          Daily slates reset at 00:00 UTC · Reach 100 yds in 7 plays to keep your streak alive.
+        </p>
+        </div>
+
+        <div id="statsLeaderboardPanel" class="hidden">
+          <div class="flex gap-1 p-1 rounded-xl bg-obsidian border border-hairline mb-3">
+            <button id="lbBoardGlobal" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian">Global</button>
+            <button id="lbBoardFriends" type="button" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Friends</button>
+          </div>
+          <div id="lbRoomRow" class="hidden mb-3">
+            <label for="lbRoomInput" class="block text-xs font-semibold text-slate-400 mb-1.5">Friends room code</label>
+            <input id="lbRoomInput" type="text" maxlength="32" placeholder="e.g. sunday-crew" class="w-full h-[46px] rounded-xl bg-obsidian border border-hairline focus:border-turf focus:outline-none px-3.5 text-[16px] text-white" />
+          </div>
+          <div id="leaderboardStatus" class="text-xs text-slate-400 text-center mb-2">Loading leaderboard…</div>
+          <div id="leaderboardList" class="divide-y divide-hairline rounded-2xl bg-obsidian/65 border border-hairline max-h-[260px] overflow-y-auto"></div>
+          <p class="mt-3 text-xs text-slate-500 text-center">Daily Drive only · Ranked by TDs, then fewest plays to TD #1, then time, then yards.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+       * 1. CONFIGURATION, DIFFICULTIES & PRE-SCORED TIER SCALE
+       * ========================================================================= */
+      const OPENING_PLAYS_LIMIT = 7;
+      const BONUS_PLAYS_LIMIT = 5;
+      const DAILY_POOL_VERSION = 'v1';
+      // Server-side judging only. No API key ships to the browser.
+      // POST /api/judge, with the offline heuristic below as fallback.
+
+      const DIFFICULTIES = [
+        { id: 'rookie', label: 'Rookie', clock: 0, mult: 1.25, sack: 0 },
+        { id: 'starter', label: 'Starter', clock: 30, mult: 1.0, sack: 0 },
+        { id: 'probowl', label: 'Pro Bowl', clock: 25, mult: 0.88, sack: 5 },
+        { id: 'allpro', label: 'All-Pro', clock: 18, mult: 0.78, sack: 10 },
+        { id: 'hof', label: 'HOF', clock: 12, mult: 0.68, sack: 15 },
+      ];
+      const DIFF_BY_ID = Object.fromEntries(DIFFICULTIES.map(d => [d.id, d]));
+
+      const TIERS = {
+        'Too Obscure': { baseYards: 0, crowd: '0% (Out of bounds)', badge: 'bg-flag/15 text-flag border-flag/35' },
+        'Incomplete': { baseYards: 0, crowd: '0% (Incomplete)', badge: 'bg-flag/15 text-flag border-flag/35' },
+        'Common': { baseYards: 15, crowd: '~42% of players', badge: 'bg-slate-500/20 text-slate-300 border-slate-500/35' },
+        'Uncommon': { baseYards: 30, crowd: '~16% of players', badge: 'bg-sky-500/15 text-sky-300 border-sky-400/35' },
+        'Rare': { baseYards: 50, crowd: '~5.4% of players', badge: 'bg-turf/15 text-turf border-turf/35' },
+        'Very Rare': { baseYards: 75, crowd: '~1.2% of players', badge: 'bg-emerald-400/20 text-emerald-200 border-emerald-400/45' },
+        'Top Tier': { baseYards: 99, crowd: '<0.2% of players', badge: 'bg-gold/20 text-gold border-gold/45' },
+      };
+
+      const CATEGORIES = [
+        { id: 'geo', label: 'World & Geography' },
+        { id: 'pop', label: 'Movies & Pop Culture' },
+        { id: 'food', label: 'Food & Drink' },
+        { id: 'nature', label: 'Nature & Animals' },
+        { id: 'sci', label: 'Science & Space' },
+        { id: 'music', label: 'Music & Artists' },
+        { id: 'hist', label: 'History & Myth' },
+        { id: 'life', label: 'Everyday Objects' },
+        { id: 'sports', label: 'Sports & Games' },
+      ];
+
+      const PEEWEE_CATEGORIES = [
+        { id: 'pw_animals', label: 'Amazing Animals' },
+        { id: 'pw_toons', label: 'Cartoons & Movies' },
+        { id: 'pw_games', label: 'Video Games' },
+        { id: 'pw_food', label: 'Yummy Food' },
+        { id: 'pw_school', label: 'School & Space' },
+      ];
+
+      /* =========================================================================
+       * 2. PRE-SCORED ANSWER BANKS & PROCEDURAL VAULT
+       * ========================================================================= */
+      // Inline fallback used only if ./data/prompts.json fails to load.
+      // The full bank lives in public/data/prompts.json.
+      const FALLBACK_PROMPTS = [
+  {
+    "prompt_id": "geo-pacific-001",
+    "cat": "geo",
+    "category": "World & Geography",
+    "mode": "standard",
+    "prompt": "Name a country that touches the Pacific Ocean",
+    "hint": "Includes mainland nations and sovereign island countries in the Pacific basin.",
+    "common": [
+      "USA",
+      "Japan"
+    ],
+    "rare": [
+      "Kiribati",
+      "Nauru"
+    ],
+    "answers": [
+      {
+        "canonical_name": "United States",
+        "aliases": [
+          "usa",
+          "us",
+          "america",
+          "united states of america"
+        ],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Japan",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Australia",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Canada",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Mexico",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "China",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Chile",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Peru",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "New Zealand",
+        "aliases": [
+          "nz",
+          "aotearoa"
+        ],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Philippines",
+        "aliases": [
+          "the philippines"
+        ],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Russia",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Colombia",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Ecuador",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Costa Rica",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Panama",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Fiji",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Samoa",
+        "aliases": [],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Tonga",
+        "aliases": [],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Vanuatu",
+        "aliases": [],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Papua New Guinea",
+        "aliases": [
+          "png"
+        ],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Kiribati",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      },
+      {
+        "canonical_name": "Nauru",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      },
+      {
+        "canonical_name": "Tuvalu",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      },
+      {
+        "canonical_name": "Palau",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      },
+      {
+        "canonical_name": "Micronesia",
+        "aliases": [
+          "federated states of micronesia",
+          "fsm"
+        ],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      }
+    ]
+  },
+  {
+    "prompt_id": "pw-space-003",
+    "cat": "pw_school",
+    "category": "School & Space",
+    "mode": "peewee",
+    "prompt": "Name a planet in our solar system!",
+    "hint": "One of the 8 major planets that orbit our Sun.",
+    "common": [
+      "Earth",
+      "Mars"
+    ],
+    "rare": [
+      "Uranus",
+      "Neptune"
+    ],
+    "answers": [
+      {
+        "canonical_name": "Earth",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Mars",
+        "aliases": [],
+        "tier": "Common"
+      },
+      {
+        "canonical_name": "Jupiter",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Saturn",
+        "aliases": [],
+        "tier": "Uncommon"
+      },
+      {
+        "canonical_name": "Venus",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Mercury",
+        "aliases": [],
+        "tier": "Rare"
+      },
+      {
+        "canonical_name": "Uranus",
+        "aliases": [],
+        "tier": "Very Rare"
+      },
+      {
+        "canonical_name": "Neptune",
+        "aliases": [],
+        "tier": "Top Tier",
+        "is_curated_top_tier": true
+      }
+    ]
+  }
+];
+
+      let PRE_SCORED_PROMPTS = FALLBACK_PROMPTS;
+
+      async function loadExternalPrompts() {
+        try {
+          const resp = await fetch('./data/prompts.json', { cache: 'no-store' });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const list = Array.isArray(data) ? data : data.prompts;
+          if (Array.isArray(list) && list.length > 0 && list.every((p) => p.prompt_id && Array.isArray(p.answers))) {
+            PRE_SCORED_PROMPTS = list;
+            rebuildVaults();
+          }
+        } catch (_) {
+          // Keep the inline fallback.
+        }
+      }
+
+      let GENERAL_VAULT = [];
+      let PEEWEE_VAULT = [];
+      function rebuildVaults() {
+        const built = buildProceduralVaults();
+        GENERAL_VAULT = built.general;
+        PEEWEE_VAULT = built.peewee;
+      }
+
+      function buildProceduralVaults() {
+        const general = [...PRE_SCORED_PROMPTS.filter(p => p.mode === 'standard')];
+        const peewee = [...PRE_SCORED_PROMPTS.filter(p => p.mode === 'peewee')];
+
+        const extraGeneral = [
+          { cat: 'geo', category: 'World & Geography', prompt: 'Name a European capital city', hint: 'Capital city of any sovereign European nation.', common: ['Paris', 'London'], rare: ['Vaduz', 'Chisinau'] },
+          { cat: 'geo', category: 'World & Geography', prompt: 'Name a U.S. state that borders an ocean', hint: 'Atlantic, Pacific, or Arctic coastlines all count.', common: ['California', 'Florida'], rare: ['New Hampshire', 'Delaware'] },
+          { cat: 'pop', category: 'Movies & Pop Culture', prompt: 'Name a superhero who does not have superpowers', hint: 'Heroes relying on gadgets, training, or wealth rather than innate powers.', common: ['Batman', 'Iron Man'], rare: ['The Question', 'Green Arrow'] },
+          { cat: 'food', category: 'Food & Drink', prompt: 'Name a type of pasta shape', hint: 'Traditional Italian pasta cuts or shapes.', common: ['Spaghetti', 'Penne'], rare: ['Gemelli', 'Trofie'] },
+          { cat: 'nature', category: 'Nature & Animals', prompt: 'Name a mammal that lives in the ocean', hint: 'Warm-blooded air-breathing marine mammals.', common: ['Dolphin', 'Whale'], rare: ['Vaquita', 'Dugong'] },
+          { cat: 'sci', category: 'Science & Space', prompt: 'Name a moon in our solar system (not Earth’s Moon)', hint: 'Natural satellites orbiting Mars, Jupiter, Saturn, Uranus, or Neptune.', common: ['Titan', 'Europa'], rare: ['Enceladus', 'Miranda'] },
+          { cat: 'music', category: 'Music & Artists', prompt: 'Name a band whose name is a single word', hint: 'Recording groups officially billed under one word.', common: ['Queen', 'Nirvana'], rare: ['Ween', 'Magma'] },
+          { cat: 'hist', category: 'History & Myth', prompt: 'Name a figure from Greek mythology', hint: 'Gods, titans, heroes, or creatures from ancient Greek myths.', common: ['Zeus', 'Hercules'], rare: ['Hephaestus', 'Bellerophon'] },
+          { cat: 'life', category: 'Everyday Objects', prompt: 'Name a kitchen tool that does not use electricity', hint: 'Manual utensils or cookware used in food prep.', common: ['Knife', 'Whisk'], rare: ['Chinois', 'Spurtle'] },
+          { cat: 'sports', category: 'Sports & Games', prompt: 'Name an Olympic sport played with a ball', hint: 'Summer or Winter Olympic events using a ball.', common: ['Basketball', 'Soccer'], rare: ['Handball', 'Water Polo'] },
+        ];
+
+        extraGeneral.forEach((item, idx) => {
+          general.push({
+            prompt_id: `gen-classic-${idx + 1}`,
+            mode: 'standard',
+            answers: null,
+            ...item,
+          });
+        });
+
+        const letters = 'ABCDEFGHJKLMNOPRSTW'.split('');
+        const templates = [
+          { cat: 'geo', category: 'World & Geography', tpl: l => `Name a country or world city starting with "${l}"`, hint: 'Any sovereign nation or major city beginning with that letter.', common: ['London', 'Paris'], rare: ['Ljubljana', 'Paramaribo'] },
+          { cat: 'nature', category: 'Nature & Animals', tpl: l => `Name an animal starting with the letter "${l}"`, hint: 'Any mammal, bird, reptile, fish, or insect starting with that letter.', common: ['Lion', 'Tiger'], rare: ['Lemming', 'Pangolin'] },
+          { cat: 'food', category: 'Food & Drink', tpl: l => `Name a food, fruit, or dish starting with "${l}"`, hint: 'Any ingredient, dish, fruit, or dessert starting with that letter.', common: ['Apple', 'Pizza'], rare: ['Artichoke', 'Persimmon'] },
+          { cat: 'pop', category: 'Movies & Pop Culture', tpl: l => `Name a movie or TV show starting with "${l}"`, hint: 'Any released film or television series starting with that letter.', common: ['Avatar', 'Friends'], rare: ['Amadeus', 'Prisoners'] },
+        ];
+
+        let seq = 1;
+        letters.forEach(letter => {
+          templates.forEach(t => {
+            general.push({
+              prompt_id: `proc-${seq++}`,
+              cat: t.cat,
+              category: t.category,
+              mode: 'standard',
+              prompt: t.tpl(letter),
+              hint: t.hint,
+              common: t.common,
+              rare: t.rare,
+              answers: null,
+            });
+          });
+        });
+
+        const extraPeeWee = [
+          { cat: 'pw_animals', category: 'Amazing Animals', prompt: 'Name an animal that lives in the ocean!', hint: 'Fish, whales, crabs, or sea turtles!', common: ['Shark', 'Dolphin'], rare: ['Narwhal', 'Sea Otter'] },
+          { cat: 'pw_toons', category: 'Cartoons & Movies', prompt: 'Name a Disney or Pixar movie!', hint: 'Any animated movie from Disney or Pixar!', common: ['Frozen', 'Toy Story'], rare: ['Coco', 'Ratatouille'] },
+          { cat: 'pw_food', category: 'Yummy Food', prompt: 'Name a topping you can put on pizza!', hint: 'Cheeses, veggies, or meats!', common: ['Pepperoni', 'Cheese'], rare: ['Pineapple', 'Olives'] },
+          { cat: 'pw_school', category: 'School & Space', prompt: 'Name a color of the rainbow!', hint: 'Red, orange, yellow, green, blue, indigo, or violet!', common: ['Red', 'Blue'], rare: ['Indigo', 'Violet'] },
+        ];
+        extraPeeWee.forEach((item, idx) => {
+          peewee.push({
+            prompt_id: `pw-extra-${idx + 1}`,
+            mode: 'peewee',
+            answers: null,
+            ...item,
+          });
+        });
+
+        return { general, peewee };
+      }
+
+      rebuildVaults();
+
+      /* =========================================================================
+       * 3. TEXT NORMALIZATION, FUZZY MATCHING & AUTOCORRECT SUGGESTIONS
+       * ========================================================================= */
+      function normalizeAnswerText(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function levenshtein(a, b) {
+        if (a === b) return 0;
+        if (!a.length) return b.length;
+        if (!b.length) return a.length;
+        const dp = Array.from({ length: a.length + 1 }, (_, i) => i);
+        for (let j = 1; j <= b.length; j++) {
+          let prev = dp[0];
+          dp[0] = j;
+          for (let i = 1; i <= a.length; i++) {
+            const temp = dp[i];
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            dp[i] = Math.min(dp[i] + 1, dp[i - 1] + 1, prev + cost);
+            prev = temp;
+          }
+        }
+        return dp[a.length];
+      }
+
+      function findBankSuggestions(promptObj, rawInput) {
+        if (!promptObj || !Array.isArray(promptObj.answers)) return [];
+        const query = normalizeAnswerText(rawInput);
+        if (query.length < 2) return [];
+
+        const scored = [];
+        for (const entry of promptObj.answers) {
+          const forms = [entry.canonical_name, ...(entry.aliases || [])]
+            .map(normalizeAnswerText)
+            .filter(Boolean);
+
+          let bestScore = Infinity;
+          for (const f of forms) {
+            if (f === query) {
+              bestScore = 0;
+              break;
+            }
+            if (f.startsWith(query)) {
+              bestScore = Math.min(bestScore, 0.5 + (f.length - query.length) * 0.05);
+            } else if (query.length >= 4 && f.includes(query)) {
+              bestScore = Math.min(bestScore, 1.2);
+            } else if (query.length >= 4) {
+              const dist = levenshtein(query, f);
+              const maxAllowed = Math.max(f.length, query.length) >= 7 ? 2 : 1;
+              if (dist <= maxAllowed) {
+                bestScore = Math.min(bestScore, dist);
+              }
+            }
+          }
+
+          if (bestScore <= 2) {
+            scored.push({ entry, bestScore });
+          }
+        }
+
+        scored.sort((a, b) => a.bestScore - b.bestScore);
+        return scored.slice(0, 3).map(s => s.entry);
+      }
+
+      function matchPreScoredAnswer(promptObj, rawInput, isPeeWee = false) {
+        if (!promptObj || !Array.isArray(promptObj.answers)) return null;
+        const query = normalizeAnswerText(rawInput);
+        if (!query) return null;
+
+        let bestMatch = null;
+        let bestDist = Infinity;
+
+        for (const entry of promptObj.answers) {
+          const forms = [entry.canonical_name, ...(entry.aliases || [])]
+            .map(normalizeAnswerText)
+            .filter(Boolean);
+
+          for (const f of forms) {
+            if (f === query) {
+              return { entry, autocorrected: entry.canonical_name.toLowerCase() !== rawInput.trim().toLowerCase() };
+            }
+            const dist = levenshtein(query, f);
+            const maxAllowed = isPeeWee
+              ? (f.length >= 5 ? 2 : 1)
+              : (f.length >= 8 ? 2 : f.length >= 5 ? 1 : 0);
+            if (dist <= maxAllowed && dist < bestDist) {
+              bestDist = dist;
+              bestMatch = entry;
+            }
+          }
+        }
+
+        return bestMatch ? { entry: bestMatch, autocorrected: true } : null;
+      }
+
+      /* =========================================================================
+       * 4. WEB AUDIO ENGINE & GEMINI / OFFLINE HYBRID JUDGE
+       * ========================================================================= */
+      const Sound = (() => {
+        let ctx = null;
+        let enabled = true;
+        try {
+          enabled = localStorage.getItem('yardline_sound') !== 'false';
+        } catch (_) {}
+
+        function ensureCtx() {
+          if (!enabled) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+          return ctx;
+        }
+
+        function tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        return {
+          isEnabled: () => enabled,
+          setEnabled(val) {
+            enabled = Boolean(val);
+            try { localStorage.setItem('yardline_sound', String(enabled)); } catch (_) {}
+            if (enabled) tone(520, 0.12);
+          },
+          tick(urgent = false) {
+            tone(urgent ? 880 : 620, 0.08, 'sine', urgent ? 0.09 : 0.05);
+          },
+          snap() {
+            tone(260, 0.14, 'triangle', 0.09);
+            tone(420, 0.16, 'sine', 0.07, 0.05);
+          },
+          result(yards, td) {
+            if (td) {
+              [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.36, 'triangle', 0.1, i * 0.07));
+            } else if (yards > 0) {
+              tone(440, 0.18, 'sine', 0.08);
+              tone(587.33, 0.25, 'sine', 0.08, 0.08);
+            } else {
+              tone(175, 0.24, 'sawtooth', 0.07);
+              tone(135, 0.28, 'sawtooth', 0.07, 0.11);
+            }
+          },
+        };
+      })();
+
+      function computeAdjustedYards(baseYards, difficultyId, isPeeWee) {
+        if (baseYards <= 0) return 0;
+        if (isPeeWee) return Math.min(99, Math.max(20, Math.round(baseYards * 1.25)));
+        if (baseYards >= 99) return 99; // Keep 99-yard Top Tier walk-off alive on every tier
+        const mult = (DIFF_BY_ID[difficultyId] || DIFF_BY_ID.starter).mult;
+        return Math.min(99, Math.max(3, Math.round(baseYards * mult)));
+      }
+
+      function describeRoute(yards, sackPenalty = 0) {
+        if (yards < 0) return `Sacked (${yards} yds)`;
+        if (yards === 0) return 'Incomplete Pass';
+        if (yards >= 90) return 'Hail Mary Bomb!';
+        if (yards >= 65) return 'Deep Post';
+        if (yards >= 40) return 'Corner Route';
+        if (yards >= 22) return 'Out Route';
+        return 'Quick Checkdown';
+      }
+
+      async function evaluatePlay(promptObj, rawAnswer, timedOut, difficultyId, isPeeWee) {
+        const cleaned = (rawAnswer || '').trim();
+        const diff = DIFF_BY_ID[difficultyId] || DIFF_BY_ID.starter;
+        const sackPenalty = !isPeeWee && diff.sack > 0 ? -diff.sack : 0;
+
+        if (timedOut || !cleaned) {
+          return {
+            valid: false,
+            canonical: '(Delay of Game)',
+            tier: 'Incomplete',
+            yards: sackPenalty,
+            crowd: '0% (Clock expired)',
+            route: describeRoute(sackPenalty),
+            commentary: sackPenalty < 0
+              ? `Play clock hit zero—defense broke through for a ${Math.abs(sackPenalty)}-yard sack.`
+              : 'Play clock expired before the snap.',
+            common: promptObj.common || ['Obvious pick'],
+            rare: promptObj.rare || ['Deep cut'],
+          };
+        }
+
+        // 1. Instant 0ms offline check against curated static answer bank
+        const bankHit = matchPreScoredAnswer(promptObj, cleaned, isPeeWee);
+        if (bankHit) {
+          const { entry, autocorrected } = bankHit;
+          const tierMeta = TIERS[entry.tier] || TIERS.Rare;
+          const yards = entry.tier === 'Too Obscure'
+            ? 0
+            : computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
+          const note = autocorrected ? `Matched "${entry.canonical_name}". ` : '';
+          const commentary = entry.tier === 'Top Tier'
+            ? `${note}Unbelievable deep pull—that's a signature Top Tier strike downfield!`
+            : entry.tier === 'Very Rare' || entry.tier === 'Rare'
+              ? `${note}Sharp read over the middle—most players never think of ${entry.canonical_name}.`
+              : `${note}Clean completion to ${entry.canonical_name} to keep the chains moving.`;
+
+          return {
+            valid: yards > 0,
+            canonical: entry.canonical_name,
+            tier: entry.tier,
+            yards,
+            crowd: tierMeta.crowd,
+            route: describeRoute(yards),
+            commentary,
+            common: promptObj.common || ['Common pick'],
+            rare: promptObj.rare || ['Top Tier gem'],
+          };
+        }
+
+        // 2. Server-side Gemini judging via /api/judge. Falls through
+        // to the offline heuristic below when the endpoint is unavailable,
+        // for example when opening the file directly.
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 7000);
+          const resp = await fetch('/api/judge', {
+            method: 'POST',
+            signal: controller.signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: promptObj.prompt,
+              answer: cleaned,
+              mode: isPeeWee ? 'peewee' : 'standard',
+              difficulty: difficultyId,
+            }),
+          });
+          clearTimeout(timeoutId);
+
+          if (resp.ok) {
+            const parsed = await resp.json();
+            const tier = parsed.valid && TIERS[parsed.tier] ? parsed.tier : 'Incomplete';
+            const tierMeta = TIERS[tier];
+            const yards = tier === 'Incomplete'
+              ? sackPenalty
+              : computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
+            return {
+              valid: yards > 0,
+              canonical: parsed.canonical_name || cleaned,
+              tier,
+              yards,
+              crowd: parsed.crowd_percent || tierMeta.crowd,
+              route: describeRoute(yards),
+              commentary: parsed.commentary || 'Spot measured on the field.',
+              common: (parsed.common_examples || promptObj.common || []).slice(0, 2),
+              rare: (parsed.rare_examples || promptObj.rare || []).slice(0, 2),
+            };
+          }
+        } catch (_) {
+          // Graceful offline heuristic fallback below
+        }
+
+        // 3. Offline Heuristic Fallback when API is unreachable
+        const norm = normalizeAnswerText(cleaned);
+        if (norm.length < 2 || !/[a-z]/.test(norm)) {
+          return {
+            valid: false,
+            canonical: cleaned,
+            tier: 'Incomplete',
+            yards: sackPenalty,
+            crowd: '0% (Incomplete)',
+            route: describeRoute(sackPenalty),
+            commentary: 'Pass fell incomplete—no valid answer recognized.',
+            common: promptObj.common || ['Obvious pick'],
+            rare: promptObj.rare || ['Deep cut'],
+          };
+        }
+
+        const isCommonSample = (promptObj.common || []).some(c => normalizeAnswerText(c) === norm);
+        const isRareSample = (promptObj.rare || []).some(r => normalizeAnswerText(r) === norm);
+        const tier = isRareSample ? 'Top Tier' : isCommonSample ? 'Common' : norm.length >= 10 ? 'Very Rare' : norm.length >= 6 ? 'Rare' : 'Uncommon';
+        const tierMeta = TIERS[tier];
+        const yards = computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
+
+        return {
+          valid: true,
+          canonical: cleaned,
+          tier,
+          yards,
+          crowd: tierMeta.crowd,
+          route: describeRoute(yards),
+          commentary: `Solid ${tier.toLowerCase()} completion downfield for +${yards} yards.`,
+          common: promptObj.common || ['Obvious pick'],
+          rare: promptObj.rare || ['Deep cut'],
+        };
+      }
+
+      /* =========================================================================
+       * 5. STORAGE, DETERMINISTIC UTC DECKS, STREAKS & #h2h= URL ENCODING
+       * ========================================================================= */
+      let hostedDailySchedule = null;
+
+      async function loadHostedDailySchedule() {
+        try {
+          const resp = await fetch('./daily_schedule.json', { cache: 'no-store' });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && typeof data === 'object') hostedDailySchedule = data;
+          }
+        } catch (_) {}
+      }
+
+      function getOrCreatePlayerId() {
+        try {
+          let id = localStorage.getItem('yardline_player_id');
+          if (!id) {
+            id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : `p-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+            localStorage.setItem('yardline_player_id', id);
+          }
+          return id;
+        } catch (_) {
+          return `p-${Date.now()}`;
+        }
+      }
+
+      function getLeaderboardRoom() {
+        try { return (localStorage.getItem('yardline_lb_room') || '').trim().slice(0, 32); } catch (_) { return ''; }
+      }
+
+      async function submitDailyScore(stats) {
+        if (state.mode !== 'daily') return;
+        try {
+          const totalElapsed = Math.max(1, Math.round((Date.now() - state.driveStartTime) / 1000));
+          await fetch('/api/leaderboard', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              utc_date: getUtcTodayKey(),
+              mode: state.isPeeWee ? 'peewee' : 'standard',
+              difficulty: state.difficulty,
+              room_code: getLeaderboardRoom(),
+              player_id: getOrCreatePlayerId(),
+              player_name: (state.playerName || 'Guest').slice(0, 20),
+              touchdowns: state.touchdownsBanked,
+              plays_to_td: state.playsToFirstTD,
+              elapsed_sec: totalElapsed,
+              total_yards: state.totalYardsGained,
+              streak: stats.streak || 0,
+            }),
+          });
+        } catch (_) {
+          // Leaderboard is best effort. The local stats above already saved.
+        }
+      }
+
+      async function loadLeaderboard() {
+        const listEl = el.leaderboardList;
+        const statusEl = el.leaderboardStatus;
+        if (!listEl) return;
+        if (statusEl) statusEl.textContent = 'Loading leaderboard…';
+        listEl.innerHTML = '';
+        try {
+          const board = state.lbBoard || 'global';
+          const room = board === 'friends' ? getLeaderboardRoom() : '';
+          const params = new URLSearchParams({
+            date: getUtcTodayKey(),
+            mode: state.isPeeWee ? 'peewee' : 'standard',
+            room,
+            player_id: getOrCreatePlayerId(),
+          });
+          const resp = await fetch(`/api/leaderboard?${params.toString()}`);
+          if (!resp.ok) throw new Error('leaderboard unavailable');
+          const data = await resp.json();
+          const entries = data.entries || [];
+          if (statusEl) {
+            statusEl.textContent = data.caller_rank
+              ? `You are #${data.caller_rank} today · ${entries.length} on the board`
+              : entries.length ? `${entries.length} on the board today` : 'No scores yet today. Be the first.';
+          }
+          if (!entries.length) return;
+          entries.forEach((e) => {
+            const row = document.createElement('div');
+            row.className = 'px-4 py-3 flex items-center justify-between gap-3';
+            const isMe = e.player_id === getOrCreatePlayerId();
+            const left = document.createElement('div');
+            left.className = 'min-w-0 flex-1';
+            const nameLine = document.createElement('div');
+            nameLine.className = 'text-sm font-bold text-white truncate';
+            nameLine.textContent = `${e.rank}. ${e.player_name}${isMe ? ' (you)' : ''}`;
+            const detailLine = document.createElement('div');
+            detailLine.className = 'text-[11px] text-slate-400 truncate';
+            detailLine.textContent = `${e.touchdowns} TD · TD #1 in ${e.plays_to_td === null ? '—' : e.plays_to_td} plays · ${e.elapsed_sec}s`;
+            left.appendChild(nameLine);
+            left.appendChild(detailLine);
+            const right = document.createElement('div');
+            right.className = 'text-sm font-extrabold text-turf tabular-nums shrink-0';
+            right.textContent = `${e.total_yards} yds`;
+            row.appendChild(left);
+            row.appendChild(right);
+            listEl.appendChild(row);
+          });
+        } catch (_) {
+          if (statusEl) statusEl.textContent = 'Leaderboard is unavailable right now. Your local stats are still saved.';
+        }
+      }
+
+      function setStatsTab(tab) {
+        state.statsTab = tab;
+        if (el.statsCareerPanel) el.statsCareerPanel.classList.toggle('hidden', tab !== 'career');
+        if (el.statsLeaderboardPanel) el.statsLeaderboardPanel.classList.toggle('hidden', tab !== 'leaderboard');
+        if (el.statsTabCareer) el.statsTabCareer.className = tab === 'career' ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        if (el.statsTabLeaderboard) el.statsTabLeaderboard.className = tab === 'leaderboard' ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        if (tab === 'leaderboard') loadLeaderboard();
+      }
+
+      function getUtcTodayKey() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function getUtcYesterdayKey() {
+        const d = new Date();
+        d.setUTCDate(d.getUTCDate() - 1);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function createSeededRng(seedStr) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < seedStr.length; i++) {
+          h ^= seedStr.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return () => {
+          h += 0x6D2B79F5;
+          let t = Math.imul(h ^ (h >>> 15), 1 | h);
+          t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function loadStats() {
+        const fallback = {
+          played: 0,
+          wins: 0,
+          streak: 0,
+          maxStreak: 0,
+          lastDailyWinDate: null,
+          dailyHistory: {},
+          fastestTDPlays: null,
+          totalTDs: 0,
+        };
+        try {
+          const raw = localStorage.getItem('yardline_stats_v2');
+          if (!raw) return fallback;
+          const parsed = { ...fallback, ...JSON.parse(raw) };
+          const today = getUtcTodayKey();
+          const yesterday = getUtcYesterdayKey();
+          if (parsed.lastDailyWinDate && parsed.lastDailyWinDate !== today && parsed.lastDailyWinDate !== yesterday) {
+            parsed.streak = 0;
+          }
+          return parsed;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function saveStats(stats) {
+        try {
+          localStorage.setItem('yardline_stats_v2', JSON.stringify(stats));
+        } catch (_) {}
+      }
+
+      function loadSeenIds() {
+        try {
+          const raw = localStorage.getItem('yardline_seen_ids');
+          return new Set(raw ? JSON.parse(raw) : []);
+        } catch (_) {
+          return new Set();
+        }
+      }
+
+      function saveSeenIds(set) {
+        try {
+          const arr = Array.from(set).slice(-300);
+          localStorage.setItem('yardline_seen_ids', JSON.stringify(arr));
+        } catch (_) {}
+      }
+
+      function buildDriveDeck(mode, seedStr, isPeeWee) {
+        const vault = isPeeWee ? PEEWEE_VAULT : GENERAL_VAULT;
+        const todayKey = getUtcTodayKey();
+
+        // Check optional hosted daily_schedule.json override for daily drives
+        if (mode === 'daily' && hostedDailySchedule && Array.isArray(hostedDailySchedule[todayKey])) {
+          const byId = Object.fromEntries(vault.map(p => [p.prompt_id, p]));
+          const pinned = hostedDailySchedule[todayKey].map(id => byId[id]).filter(Boolean);
+          if (pinned.length >= 7) return pinned;
+        }
+
+        const seen = mode === 'practice' ? loadSeenIds() : new Set();
+        let pool = mode === 'practice' ? vault.filter(p => !seen.has(p.prompt_id)) : [...vault];
+        if (pool.length < 14) pool = [...vault];
+
+        const rng = seedStr ? createSeededRng(seedStr) : Math.random;
+        const shuffled = [...pool];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+
+        // Avoid consecutive duplicate categories
+        const deck = [];
+        const remaining = [...shuffled];
+        while (remaining.length > 0 && deck.length < 20) {
+          const lastCat = deck.length > 0 ? deck[deck.length - 1].cat : null;
+          const idx = remaining.findIndex(p => p.cat !== lastCat);
+          const pickIdx = idx !== -1 ? idx : 0;
+          deck.push(remaining.splice(pickIdx, 1)[0]);
+        }
+
+        if (mode === 'practice') {
+          deck.slice(0, 10).forEach(p => seen.add(p.prompt_id));
+          saveSeenIds(seen);
+        }
+        return deck;
+      }
+
+      function encodeH2HPayload(obj) {
+        try {
+          const json = JSON.stringify(obj);
+          return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function decodeH2HPayload(hashStr) {
+        try {
+          const m = String(hashStr || '').match(/h2h=([A-Za-z0-9\-_]+)/);
+          if (!m) return null;
+          let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          const json = decodeURIComponent(escape(atob(b64)));
+          const data = JSON.parse(json);
+          if (data && typeof data.s === 'string' && Array.isArray(data.y)) return data;
+        } catch (_) {}
+        return null;
+      }
+
+      /* =========================================================================
+       * 6. APPLICATION STATE & DOM REFERENCES
+       * ========================================================================= */
+      const state = {
+        screen: 'start', // 'start' | 'play' | 'result' | 'final'
+        mode: 'daily', // 'daily' | 'practice' | 'h2h'
+        difficulty: 'starter',
+        isPeeWee: false,
+        playerName: '',
+        seedStr: '',
+        deck: [],
+        deckCursor: 0,
+        fieldYardLine: 1, // 1 to 100
+        drivePlayNum: 0,
+        drivePlaysMax: OPENING_PLAYS_LIMIT,
+        totalYardsGained: 0,
+        touchdownsBanked: 0,
+        playsToFirstTD: null,
+        driveStartTime: 0,
+        driveElapsedSec: 0,
+        playHistory: [],
+        timerId: null,
+        timeLeft: 0,
+        isJudging: false,
+        scoredTDOnLastSnap: false,
+        incomingH2H: null,
+        activeOpponent: null,
+        statsTab: 'career',
+        lbBoard: 'global',
+      };
+
+      try {
+        const savedDiff = localStorage.getItem('yardline_diff');
+        if (savedDiff && DIFF_BY_ID[savedDiff]) state.difficulty = savedDiff;
+        state.isPeeWee = localStorage.getItem('yardline_peewee') === 'true';
+        state.playerName = localStorage.getItem('yardline_player_name') || '';
+      } catch (_) {}
+
+      const byId = id => document.getElementById(id);
+
+      const el = {
+        toastBanner: byId('toastBanner'),
+        screens: {
+          start: byId('screenStart'),
+          play: byId('screenPlay'),
+          result: byId('screenResult'),
+          final: byId('screenFinal'),
+        },
+        // Start
+        startMetaText: byId('startMetaText'),
+        startStreakPill: byId('startStreakPill'),
+        startUtcLabel: byId('startUtcLabel'),
+        incomingH2HBanner: byId('incomingH2HBanner'),
+        incomingH2HTitle: byId('incomingH2HTitle'),
+        btnDismissH2H: byId('btnDismissH2H'),
+        btnAcceptH2H: byId('btnAcceptH2H'),
+        btnPlayDaily: byId('btnPlayDaily'),
+        dailyDoneBadge: byId('dailyDoneBadge'),
+        btnPlayPractice: byId('btnPlayPractice'),
+        btnOpenSettings: byId('btnOpenSettings'),
+        btnOpenStats: byId('btnOpenStats'),
+        // Play
+        btnQuitPlay: byId('btnQuitPlay'),
+        playTopStatus: byId('playTopStatus'),
+        playTimerPill: byId('playTimerPill'),
+        playGhostMarker: byId('playGhostMarker'),
+        playBallMarker: byId('playBallMarker'),
+        playFieldPosLabel: byId('playFieldPosLabel'),
+        playTDCountLabel: byId('playTDCountLabel'),
+        playCategoryEyebrow: byId('playCategoryEyebrow'),
+        btnPromptHelp: byId('btnPromptHelp'),
+        playPromptText: byId('playPromptText'),
+        promptHelpBox: byId('promptHelpBox'),
+        promptHelpTag: byId('promptHelpTag'),
+        promptHelpText: byId('promptHelpText'),
+        answerForm: byId('answerForm'),
+        answerInput: byId('answerInput'),
+        suggestionStrip: byId('suggestionStrip'),
+        btnSnap: byId('btnSnap'),
+        judgingState: byId('judgingState'),
+        // Result
+        resultPlayCounter: byId('resultPlayCounter'),
+        resultTotalYds: byId('resultTotalYds'),
+        resultTracer: byId('resultTracer'),
+        resultGhostMarker: byId('resultGhostMarker'),
+        resultBallMarker: byId('resultBallMarker'),
+        resultBallDot: byId('resultBallDot'),
+        resultTDBadge: byId('resultTDBadge'),
+        resultYardsBig: byId('resultYardsBig'),
+        resultRouteRarity: byId('resultRouteRarity'),
+        resultUserAnswer: byId('resultUserAnswer'),
+        resultTierBadge: byId('resultTierBadge'),
+        resultCommentary: byId('resultCommentary'),
+        resultH2HCompare: byId('resultH2HCompare'),
+        resultH2HOppText: byId('resultH2HOppText'),
+        resultH2HDelta: byId('resultH2HDelta'),
+        resultCommonPills: byId('resultCommonPills'),
+        resultRarePills: byId('resultRarePills'),
+        btnNextPlay: byId('btnNextPlay'),
+        tdChoiceActions: byId('tdChoiceActions'),
+        btnBankWin: byId('btnBankWin'),
+        btnRunUpScore: byId('btnRunUpScore'),
+        // Final
+        finalModeEyebrow: byId('finalModeEyebrow'),
+        finalTotalYards: byId('finalTotalYards'),
+        finalSubline: byId('finalSubline'),
+        finalStreakPill: byId('finalStreakPill'),
+        finalH2HResult: byId('finalH2HResult'),
+        finalBreakdownList: byId('finalBreakdownList'),
+        btnShareFinal: byId('btnShareFinal'),
+        btnDoneFinal: byId('btnDoneFinal'),
+        btnChallengeFriend: byId('btnChallengeFriend'),
+        // Sheets
+        sheetSettings: byId('sheetSettings'),
+        btnCloseSettings: byId('btnCloseSettings'),
+        settingsDiffSummary: byId('settingsDiffSummary'),
+        difficultySegments: byId('difficultySegments'),
+        togglePeeWee: byId('togglePeeWee'),
+        toggleSound: byId('toggleSound'),
+        inputPlayerName: byId('inputPlayerName'),
+        sheetStats: byId('sheetStats'),
+        btnCloseStats: byId('btnCloseStats'),
+        statPlayed: byId('statPlayed'),
+        statWinPct: byId('statWinPct'),
+        statStreak: byId('statStreak'),
+        statMaxStreak: byId('statMaxStreak'),
+        statBestDrive: byId('statBestDrive'),
+        statLongestBomb: byId('statLongestBomb'),
+        statsTabCareer: byId('statsTabCareer'),
+        statsTabLeaderboard: byId('statsTabLeaderboard'),
+        statsCareerPanel: byId('statsCareerPanel'),
+        statsLeaderboardPanel: byId('statsLeaderboardPanel'),
+        lbBoardGlobal: byId('lbBoardGlobal'),
+        lbBoardFriends: byId('lbBoardFriends'),
+        lbRoomRow: byId('lbRoomRow'),
+        lbRoomInput: byId('lbRoomInput'),
+        leaderboardList: byId('leaderboardList'),
+        leaderboardStatus: byId('leaderboardStatus'),
+      };
+
+      /* =========================================================================
+       * 7. UI HELPERS, SUGGESTIONS, CLARIFIER & SHEET RENDERERS
+       * ========================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!el.toastBanner) return;
+        el.toastBanner.textContent = msg;
+        el.toastBanner.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toastBanner.classList.add('hidden');
+        }, 2400);
+      }
+
+      function copyTextToClipboard(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function shareOrCopy(text, title = 'YARDLINE') {
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, text });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        const ok = copyTextToClipboard(text);
+        showToast(ok ? 'Copied to clipboard' : 'Unable to copy automatically');
+      }
+
+      function showScreen(name) {
+        state.screen = name;
+        Object.entries(el.screens).forEach(([key, node]) => {
+          if (!node) return;
+          node.classList.toggle('hidden', key !== name);
+        });
+      }
+
+      function formatYardLine(yard) {
+        if (yard >= 100) return 'Touchdown!';
+        if (yard === 50) return 'Midfield (50)';
+        if (yard < 50) return `Own ${yard} yd line`;
+        return `Opp ${100 - yard} yd line`;
+      }
+
+      function clearPlayTimer() {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function getCurrentPrompt() {
+        return state.deck[state.deckCursor] || null;
+      }
+
+      function hideSuggestions() {
+        el.suggestionStrip.innerHTML = '';
+        el.suggestionStrip.classList.add('hidden');
+        el.suggestionStrip.classList.remove('flex');
+      }
+
+      function renderSuggestions(rawInput) {
+        const promptObj = getCurrentPrompt();
+        const matches = findBankSuggestions(promptObj, rawInput);
+        if (!matches.length) {
+          hideSuggestions();
+          return;
+        }
+        el.suggestionStrip.innerHTML = '';
+        matches.forEach(entry => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'suggest-pill px-3 py-1 text-xs font-semibold text-slate-200';
+          btn.textContent = entry.canonical_name;
+          btn.addEventListener('click', () => {
+            el.answerInput.value = entry.canonical_name;
+            hideSuggestions();
+            el.answerInput.focus();
+          });
+          el.suggestionStrip.appendChild(btn);
+        });
+        el.suggestionStrip.classList.remove('hidden');
+        el.suggestionStrip.classList.add('flex');
+      }
+
+      function refreshStartScreen() {
+        const diff = DIFF_BY_ID[state.difficulty] || DIFF_BY_ID.starter;
+        const modeLabel = state.isPeeWee ? 'Pee Wee Kids' : diff.label;
+        el.startMetaText.textContent = `${modeLabel} · 99 yds to TD in 7 plays`;
+
+        const stats = loadStats();
+        const today = getUtcTodayKey();
+        el.startStreakPill.textContent = `🔥 ${stats.streak} Day Streak`;
+        el.startUtcLabel.textContent = `${today} UTC`;
+
+        const doneToday = Boolean(stats.dailyHistory && stats.dailyHistory[today]);
+        el.dailyDoneBadge.classList.toggle('hidden', !doneToday);
+
+        if (state.incomingH2H) {
+          const opp = state.incomingH2H;
+          const oppSummary = opp.td > 0
+            ? `${opp.td} TD${opp.td === 1 ? '' : 's'} (${opp.t} yds)`
+            : `${opp.t} yds`;
+          el.incomingH2HTitle.textContent = `Beat ${opp.n || 'Friend'}'s ${oppSummary}`;
+          el.incomingH2HBanner.classList.remove('hidden');
+        } else {
+          el.incomingH2HBanner.classList.add('hidden');
+        }
+      }
+
+      function refreshSettingsSheet() {
+        const diff = DIFF_BY_ID[state.difficulty] || DIFF_BY_ID.starter;
+        const clockText = state.isPeeWee || diff.clock <= 0 ? 'No clock' : `${diff.clock}s clock`;
+        const sackText = !state.isPeeWee && diff.sack > 0 ? ` · -${diff.sack} yd sack` : '';
+        el.settingsDiffSummary.textContent = `${clockText}${sackText}`;
+
+        el.difficultySegments.innerHTML = '';
+        DIFFICULTIES.forEach(d => {
+          const active = d.id === state.difficulty;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = d.label;
+          btn.className = active
+            ? 'py-2 px-1 rounded-lg text-[11px] font-bold bg-turf text-obsidian shadow'
+            : 'py-2 px-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white';
+          btn.addEventListener('click', () => {
+            state.difficulty = d.id;
+            try { localStorage.setItem('yardline_diff', d.id); } catch (_) {}
+            refreshSettingsSheet();
+            refreshStartScreen();
+          });
+          el.difficultySegments.appendChild(btn);
+        });
+
+        el.togglePeeWee.setAttribute('aria-checked', String(state.isPeeWee));
+        el.toggleSound.setAttribute('aria-checked', String(Sound.isEnabled()));
+        el.inputPlayerName.value = state.playerName;
+      }
+
+      function refreshStatsSheet() {
+        const stats = loadStats();
+        const winPct = stats.played > 0 ? Math.round((stats.wins / stats.played) * 100) : 0;
+        el.statPlayed.textContent = String(stats.played);
+        el.statWinPct.textContent = `${winPct}%`;
+        el.statStreak.textContent = String(stats.streak);
+        el.statMaxStreak.textContent = String(stats.maxStreak);
+        el.statBestDrive.textContent = stats.fastestTDPlays ? `${stats.fastestTDPlays}p` : '—';
+        el.statLongestBomb.textContent = `${stats.totalTDs} TDs`;
+      }
+
+      /* =========================================================================
+       * 8. CORE GAMEPLAY LOOP (RACE TO A TD & RUN UP THE SCORE)
+       * ========================================================================= */
+      function beginDrive(mode, opponent = null) {
+        clearPlayTimer();
+        state.mode = mode;
+        state.activeOpponent = opponent;
+
+        if (mode === 'h2h' && opponent && opponent.s) {
+          state.seedStr = opponent.s;
+          state.isPeeWee = Boolean(opponent.pw);
+        } else if (mode === 'daily') {
+          const modeKey = state.isPeeWee ? 'peewee' : 'standard';
+          state.seedStr = `YARDLINE-DAILY-${DAILY_POOL_VERSION}-${getUtcTodayKey()}-${modeKey}`;
+        } else {
+          state.seedStr = `YARDLINE-PRAC-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+        }
+
+        state.deck = buildDriveDeck(mode, state.seedStr, state.isPeeWee);
+        state.deckCursor = 0;
+        state.fieldYardLine = 1;
+        state.drivePlayNum = 0;
+        state.drivePlaysMax = OPENING_PLAYS_LIMIT;
+        state.totalYardsGained = 0;
+        state.touchdownsBanked = 0;
+        state.playsToFirstTD = null;
+        state.driveStartTime = Date.now();
+        state.driveElapsedSec = 0;
+        state.playHistory = [];
+        state.isJudging = false;
+        state.scoredTDOnLastSnap = false;
+
+        Sound.snap();
+        presentNextSnap();
+      }
+
+      function getOpponentCumulativeYardLine(playIndex) {
+        if (!state.activeOpponent || !Array.isArray(state.activeOpponent.y)) return null;
+        let pos = 1;
+        for (let i = 0; i <= playIndex && i < state.activeOpponent.y.length; i++) {
+          pos += state.activeOpponent.y[i];
+          if (pos >= 100) pos = 20;
+          if (pos < 1) pos = 1;
+        }
+        return Math.min(98, Math.max(1, pos));
+      }
+
+      function presentNextSnap() {
+        clearPlayTimer();
+        if (state.deckCursor >= state.deck.length) {
+          // Refill deck if player keeps running up the score
+          const extra = buildDriveDeck('practice', `${state.seedStr}-ext-${state.deckCursor}`, state.isPeeWee);
+          state.deck.push(...extra);
+        }
+
+        state.drivePlayNum += 1;
+        state.isJudging = false;
+        state.scoredTDOnLastSnap = false;
+
+        const promptObj = getCurrentPrompt();
+        showScreen('play');
+
+        el.playTopStatus.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax} · ${state.totalYardsGained} yds`;
+        el.playFieldPosLabel.textContent = formatYardLine(state.fieldYardLine);
+        el.playTDCountLabel.textContent = `${state.touchdownsBanked} TD${state.touchdownsBanked === 1 ? '' : 's'}`;
+
+        const clampedPos = Math.min(96, Math.max(2, state.fieldYardLine));
+        el.playBallMarker.style.left = `${clampedPos}%`;
+
+        // Ghost challenger marker on turf track
+        const ghostPos = getOpponentCumulativeYardLine(state.playHistory.length - 1);
+        if (ghostPos !== null && state.playHistory.length > 0) {
+          el.playGhostMarker.style.left = `${ghostPos}%`;
+          el.playGhostMarker.classList.remove('hidden');
+        } else {
+          el.playGhostMarker.classList.add('hidden');
+        }
+
+        // Prompt & ? Clarifier Reset
+        el.playCategoryEyebrow.textContent = (promptObj.category || 'GENERAL KNOWLEDGE').toUpperCase();
+        el.playPromptText.textContent = promptObj.prompt;
+        el.promptHelpText.textContent = promptObj.hint || 'Any valid real-world answer matching the prompt counts—rarer answers throw deeper.';
+        el.promptHelpTag.textContent = Array.isArray(promptObj.answers) ? 'Pre-Scored Bank' : 'Open Field';
+        el.promptHelpBox.classList.add('hidden');
+        el.btnPromptHelp.setAttribute('aria-expanded', 'false');
+
+        // Input Reset
+        el.answerForm.classList.remove('hidden');
+        el.judgingState.classList.add('hidden');
+        el.answerInput.value = '';
+        el.answerInput.disabled = false;
+        hideSuggestions();
+
+        setTimeout(() => {
+          try { el.answerInput.focus(); } catch (_) {}
+        }, 60);
+
+        // Optional Play Clock
+        const diff = DIFF_BY_ID[state.difficulty] || DIFF_BY_ID.starter;
+        const clockLimit = state.isPeeWee ? 0 : diff.clock;
+
+        if (clockLimit <= 0) {
+          el.playTimerPill.textContent = '∞';
+          el.playTimerPill.className = 'min-w-[44px] text-right tabular-nums text-xs font-bold text-slate-400';
+        } else {
+          state.timeLeft = clockLimit;
+          el.playTimerPill.textContent = `${state.timeLeft}s`;
+          el.playTimerPill.className = 'min-w-[44px] text-right tabular-nums text-xs font-bold text-turf';
+
+          state.timerId = setInterval(() => {
+            state.timeLeft -= 1;
+            el.playTimerPill.textContent = `${Math.max(0, state.timeLeft)}s`;
+            if (state.timeLeft <= 5 && state.timeLeft > 0) {
+              el.playTimerPill.className = 'min-w-[44px] text-right tabular-nums text-xs font-bold text-flag';
+              Sound.tick(state.timeLeft <= 2);
+            }
+            if (state.timeLeft <= 0) {
+              clearPlayTimer();
+              handleSnap('', true);
+            }
+          }, 1000);
+        }
+      }
+
+      async function handleSnap(rawAnswer, timedOut = false) {
+        if (state.isJudging || state.screen !== 'play') return;
+        clearPlayTimer();
+        state.isJudging = true;
+
+        try { el.answerInput.blur(); } catch (_) {}
+        hideSuggestions();
+        el.answerInput.disabled = true;
+        el.answerForm.classList.add('hidden');
+        el.judgingState.classList.remove('hidden');
+
+        Sound.snap();
+
+        const promptObj = getCurrentPrompt();
+        const prevYardLine = state.fieldYardLine;
+        const result = await evaluatePlay(promptObj, rawAnswer, timedOut, state.difficulty, state.isPeeWee);
+
+        const nextRawYardLine = prevYardLine + result.yards;
+        const scoredTD = nextRawYardLine >= 100;
+        const clampedNextYardLine = scoredTD ? 100 : Math.max(1, nextRawYardLine);
+
+        state.fieldYardLine = clampedNextYardLine;
+        state.totalYardsGained += Math.max(0, result.yards);
+        state.scoredTDOnLastSnap = scoredTD;
+
+        if (scoredTD) {
+          state.touchdownsBanked += 1;
+          if (state.playsToFirstTD === null) {
+            state.playsToFirstTD = state.playHistory.length + 1;
+            state.driveElapsedSec = Math.max(1, Math.round((Date.now() - state.driveStartTime) / 1000));
+          }
+        }
+
+        const record = {
+          prompt: promptObj.prompt,
+          category: promptObj.category,
+          userAnswer: timedOut ? '(Clock Expired)' : (rawAnswer || '').trim(),
+          canonical: result.canonical,
+          tier: result.tier,
+          yards: result.yards,
+          crowd: result.crowd,
+          route: result.route,
+          commentary: result.commentary,
+          common: result.common,
+          rare: result.rare,
+          prevYardLine,
+          newYardLine: clampedNextYardLine,
+          scoredTD,
+        };
+
+        state.playHistory.push(record);
+        state.deckCursor += 1;
+        state.isJudging = false;
+
+        renderResultScreen(record);
+      }
+
+      function renderResultScreen(rec) {
+        showScreen('result');
+        Sound.result(rec.yards, rec.scoredTD);
+
+        el.resultPlayCounter.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax}`;
+        el.resultTotalYds.textContent = `Total: ${state.totalYardsGained} yds`;
+
+        // Animate horizontal pass tracer & ball
+        const startPct = Math.min(96, Math.max(2, rec.prevYardLine));
+        const endPct = Math.min(97, Math.max(2, rec.newYardLine));
+        const isGain = rec.yards > 0;
+        const isSack = rec.yards < 0;
+
+        el.resultBallMarker.style.transition = 'none';
+        el.resultTracer.style.transition = 'none';
+        el.resultBallMarker.style.left = `${startPct}%`;
+        el.resultTracer.style.left = `${Math.min(startPct, endPct)}%`;
+        el.resultTracer.style.width = '0%';
+        el.resultTracer.className = `absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full transition-all duration-700 ease-out ${
+          rec.scoredTD ? 'bg-gold' : isSack ? 'bg-flag/80' : 'bg-turf/80'
+        }`;
+        el.resultBallDot.className = `w-4 h-4 rounded-full border-2 border-obsidian ${
+          rec.scoredTD
+            ? 'bg-gold shadow-[0_0_14px_rgba(245,183,0,0.95)]'
+            : isSack || !isGain
+              ? 'bg-flag shadow-[0_0_12px_rgba(239,68,68,0.85)]'
+              : 'bg-turf shadow-[0_0_12px_rgba(34,197,94,0.9)]'
+        }`;
+
+        // Trigger smooth pass flight on next frame
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            el.resultBallMarker.style.transition = 'left 0.7s cubic-bezier(0.22, 1, 0.36, 1)';
+            el.resultTracer.style.transition = 'width 0.7s cubic-bezier(0.22, 1, 0.36, 1)';
+            el.resultBallMarker.style.left = `${endPct}%`;
+            el.resultTracer.style.width = `${Math.abs(endPct - startPct)}%`;
+          });
+        });
+
+        // Ghost comparison on Result screen
+        const playIdx = state.playHistory.length - 1;
+        if (state.activeOpponent && Array.isArray(state.activeOpponent.y) && playIdx < state.activeOpponent.y.length) {
+          const oppYds = state.activeOpponent.y[playIdx];
+          const delta = rec.yards - oppYds;
+          el.resultH2HOppText.textContent = `${state.activeOpponent.n || 'Friend'} threw ${oppYds >= 0 ? '+' : ''}${oppYds} yds`;
+          el.resultH2HDelta.textContent = delta === 0 ? 'Tied play' : delta > 0 ? `+${delta} yds ahead` : `${delta} yds behind`;
+          el.resultH2HDelta.className = `tabular-nums ${delta > 0 ? 'text-turf' : delta < 0 ? 'text-flag' : 'text-slate-300'}`;
+          el.resultH2HCompare.classList.remove('hidden');
+
+          const ghostPos = getOpponentCumulativeYardLine(playIdx);
+          if (ghostPos !== null) {
+            el.resultGhostMarker.style.left = `${ghostPos}%`;
+            el.resultGhostMarker.classList.remove('hidden');
+          }
+        } else {
+          el.resultH2HCompare.classList.add('hidden');
+          el.resultGhostMarker.classList.add('hidden');
+        }
+
+        // Hero Yardage & TD Callout
+        el.resultTDBadge.classList.toggle('hidden', !rec.scoredTD);
+        el.resultTDBadge.textContent = state.touchdownsBanked > 1 ? `TOUCHDOWN #${state.touchdownsBanked}!` : 'TOUCHDOWN!';
+
+        el.resultYardsBig.textContent = rec.yards > 0 ? `+${rec.yards} YDS` : rec.yards < 0 ? `${rec.yards} YDS` : '0 YDS';
+        el.resultYardsBig.className = `font-display text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums ${
+          rec.scoredTD ? 'text-gold' : isGain ? 'text-turf' : 'text-flag'
+        }`;
+        el.resultRouteRarity.textContent = `${rec.route} · ${rec.crowd}`;
+
+        // Answer, Tier Badge & Commentary
+        const tierStyle = (TIERS[rec.tier] || TIERS.Incomplete).badge;
+        el.resultUserAnswer.textContent = rec.canonical || rec.userAnswer;
+        el.resultTierBadge.textContent = rec.tier;
+        el.resultTierBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${tierStyle}`;
+        el.resultCommentary.textContent = rec.commentary;
+
+        // Common vs Top Tier example pills
+        const renderExamples = (container, items, cls) => {
+          container.innerHTML = '';
+          (items || []).slice(0, 2).forEach(txt => {
+            const span = document.createElement('span');
+            span.className = `px-2.5 py-1 rounded-lg text-xs font-semibold ${cls}`;
+            span.textContent = txt;
+            container.appendChild(span);
+          });
+        };
+        renderExamples(el.resultCommonPills, rec.common, 'bg-slateelev text-slate-300 border border-hairline');
+        renderExamples(el.resultRarePills, rec.rare, 'bg-gold/10 text-gold border border-gold/25');
+
+        // Post-snap button state: TD Choice vs Next Play vs Turnover on Downs
+        if (rec.scoredTD) {
+          el.btnNextPlay.classList.add('hidden');
+          el.tdChoiceActions.classList.remove('hidden');
+        } else {
+          el.tdChoiceActions.classList.add('hidden');
+          el.btnNextPlay.classList.remove('hidden');
+          const outOfPlays = state.drivePlayNum >= state.drivePlaysMax;
+          el.btnNextPlay.textContent = outOfPlays ? 'See Final Box Score' : 'Next Play';
+        }
+      }
+
+      function startRunUpScoreDrive() {
+        // Kickoff return to own 20-yard line with a fresh 5-play 2-Minute Drill
+        state.fieldYardLine = 20;
+        state.drivePlayNum = 0;
+        state.drivePlaysMax = BONUS_PLAYS_LIMIT;
+        Sound.snap();
+        presentNextSnap();
+      }
+
+      function renderFinalScreen() {
+        clearPlayTimer();
+        showScreen('final');
+
+        const wonDrive = state.touchdownsBanked > 0;
+        const stats = loadStats();
+        stats.played += 1;
+        stats.totalTDs += state.touchdownsBanked;
+        if (wonDrive) {
+          stats.wins += 1;
+          if (state.playsToFirstTD !== null && (stats.fastestTDPlays === null || state.playsToFirstTD < stats.fastestTDPlays)) {
+            stats.fastestTDPlays = state.playsToFirstTD;
+          }
+        }
+
+        let streakUpdated = false;
+        if (state.mode === 'daily') {
+          const today = getUtcTodayKey();
+          const yesterday = getUtcYesterdayKey();
+          stats.dailyHistory = stats.dailyHistory || {};
+          if (wonDrive) {
+            if (!stats.dailyHistory[today]) {
+              stats.streak = stats.lastDailyWinDate === yesterday ? stats.streak + 1 : 1;
+              stats.maxStreak = Math.max(stats.maxStreak, stats.streak);
+              stats.lastDailyWinDate = today;
+              streakUpdated = true;
+            }
+            stats.dailyHistory[today] = Math.max(stats.dailyHistory[today] || 0, state.totalYardsGained);
+          }
+        }
+        saveStats(stats);
+        submitDailyScore(stats);
+
+        const modeLabel = state.mode === 'daily'
+          ? `DAILY DRIVE (${getUtcTodayKey()} UTC)`
+          : state.mode === 'h2h'
+            ? 'HEAD-TO-HEAD · FINAL'
+            : 'PRACTICE DRIVE · FINAL';
+        el.finalModeEyebrow.textContent = modeLabel;
+        el.finalTotalYards.textContent = String(state.totalYardsGained);
+
+        if (wonDrive) {
+          el.finalSubline.textContent = `${state.touchdownsBanked} Touchdown${state.touchdownsBanked === 1 ? '' : 's'} · TD #1 in ${state.playsToFirstTD} play${state.playsToFirstTD === 1 ? '' : 's'} (${state.driveElapsedSec}s)`;
+        } else {
+          el.finalSubline.textContent = `Turnover on Downs · ${Math.max(1, 100 - state.fieldYardLine)} yds short`;
+        }
+
+        if (state.mode === 'daily' && stats.streak > 0) {
+          el.finalStreakPill.textContent = streakUpdated
+            ? `🔥 ${stats.streak} Day Streak Extended!`
+            : `🔥 ${stats.streak} Day Streak`;
+          el.finalStreakPill.classList.remove('hidden');
+        } else {
+          el.finalStreakPill.classList.add('hidden');
+        }
+
+        // H2H Comparison (Compare TDs banked first, then Fewest Plays to TD #1, then Total Yards)
+        if (state.activeOpponent) {
+          const opp = state.activeOpponent;
+          const myTDs = state.touchdownsBanked;
+          const oppTDs = opp.td || 0;
+          const myP = state.playsToFirstTD || 99;
+          const oppP = opp.p || 99;
+          let verdict = 'TIE GAME';
+          if (myTDs > oppTDs || (myTDs === oppTDs && myTDs > 0 && myP < oppP) || (myTDs === oppTDs && myP === oppP && state.totalYardsGained > (opp.t || 0))) {
+            verdict = `🏆 YOU BEAT ${String(opp.n || 'FRIEND').toUpperCase()}!`;
+          } else if (myTDs < oppTDs || (myTDs === oppTDs && myTDs > 0 && myP > oppP) || (myTDs === oppTDs && myP === oppP && state.totalYardsGained < (opp.t || 0))) {
+            verdict = `${String(opp.n || 'FRIEND').toUpperCase()} WINS (${oppTDs} TD · ${opp.t || 0} yds)`;
+          }
+          el.finalH2HResult.textContent = verdict;
+          el.finalH2HResult.classList.remove('hidden');
+        } else {
+          el.finalH2HResult.classList.add('hidden');
+        }
+
+        // Breakdown rows
+        el.finalBreakdownList.innerHTML = '';
+        state.playHistory.forEach((rec, idx) => {
+          const row = document.createElement('div');
+          row.className = 'px-4 py-3 flex items-center justify-between gap-3';
+
+          const left = document.createElement('div');
+          left.className = 'min-w-0 flex-1';
+
+          const promptLine = document.createElement('div');
+          promptLine.className = 'text-[11px] text-slate-400 truncate';
+          promptLine.textContent = `${idx + 1}. ${rec.prompt}`;
+
+          const ansLine = document.createElement('div');
+          ansLine.className = 'text-sm font-bold text-white truncate mt-0.5';
+          ansLine.textContent = rec.canonical || rec.userAnswer;
+
+          left.appendChild(promptLine);
+          left.appendChild(ansLine);
+
+          const right = document.createElement('div');
+          right.className = 'text-right shrink-0 tabular-nums';
+
+          const ydsLine = document.createElement('div');
+          ydsLine.className = `text-sm font-extrabold ${rec.scoredTD ? 'text-gold' : rec.yards > 0 ? 'text-turf' : 'text-flag'}`;
+          ydsLine.textContent = rec.scoredTD ? `TD (+${rec.yards})` : rec.yards > 0 ? `+${rec.yards} yds` : `${rec.yards} yds`;
+
+          const tierLine = document.createElement('div');
+          tierLine.className = 'text-[10px] font-semibold text-slate-400 uppercase';
+          tierLine.textContent = rec.tier;
+
+          right.appendChild(ydsLine);
+          right.appendChild(tierLine);
+
+          row.appendChild(left);
+          row.appendChild(right);
+          el.finalBreakdownList.appendChild(row);
+        });
+      }
+
+      function buildShareCardText() {
+        const stats = loadStats();
+        const header = state.mode === 'daily'
+          ? `🏈 YARDLINE Daily (${getUtcTodayKey()} UTC)`
+          : '🏈 YARDLINE Drive';
+        const tdLine = state.touchdownsBanked > 0
+          ? `🏆 ${state.touchdownsBanked} TD${state.touchdownsBanked === 1 ? '' : 's'} (TD #1 in ${state.playsToFirstTD} plays) · ${state.totalYardsGained} yds`
+          : `🛑 Turnover on Downs · ${state.totalYardsGained} yds`;
+        const streakLine = state.mode === 'daily' && stats.streak > 0 ? `\n🔥 ${stats.streak} Day Streak` : '';
+        const strips = state.playHistory.map(r => (
+          r.scoredTD ? '🟨' : r.yards >= 70 ? '🟩' : r.yards >= 40 ? '🟦' : r.yards > 0 ? '⬜' : '🟥'
+        )).join('');
+        return `${header}\n${tdLine}${streakLine}\n${strips}`;
+      }
+
+      function buildChallengeLink() {
+        const payload = {
+          s: state.seedStr,
+          n: (state.playerName || 'Friend').slice(0, 16),
+          t: state.totalYardsGained,
+          td: state.touchdownsBanked,
+          p: state.playsToFirstTD || 99,
+          pw: state.isPeeWee ? 1 : 0,
+          y: state.playHistory.map(r => r.yards),
+        };
+        const token = encodeH2HPayload(payload);
+        const base = window.location.href.split('#')[0];
+        return `${base}#h2h=${token}`;
+      }
+
+      /* =========================================================================
+       * 9. EVENT LISTENERS, iOS KEYBOARD ERGONOMICS & BOOT
+       * ========================================================================= */
+      el.btnPlayDaily.addEventListener('click', () => beginDrive('daily'));
+      el.btnPlayPractice.addEventListener('click', () => beginDrive('practice'));
+
+      el.btnAcceptH2H.addEventListener('click', () => {
+        if (state.incomingH2H) beginDrive('h2h', state.incomingH2H);
+      });
+      el.btnDismissH2H.addEventListener('click', () => {
+        state.incomingH2H = null;
+        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
+        refreshStartScreen();
+      });
+
+      el.btnQuitPlay.addEventListener('click', () => {
+        clearPlayTimer();
+        refreshStartScreen();
+        showScreen('start');
+      });
+
+      el.btnPromptHelp.addEventListener('click', () => {
+        const isHidden = el.promptHelpBox.classList.toggle('hidden');
+        el.btnPromptHelp.setAttribute('aria-expanded', String(!isHidden));
+      });
+
+      el.answerInput.addEventListener('input', () => {
+        renderSuggestions(el.answerInput.value);
+      });
+
+      el.answerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = el.answerInput.value.trim();
+        if (!val) {
+          el.answerInput.focus();
+          return;
+        }
+        handleSnap(val, false);
+      });
+
+      el.btnNextPlay.addEventListener('click', () => {
+        if (state.drivePlayNum >= state.drivePlaysMax) {
+          renderFinalScreen();
+        } else {
+          presentNextSnap();
+        }
+      });
+
+      el.btnBankWin.addEventListener('click', () => renderFinalScreen());
+      el.btnRunUpScore.addEventListener('click', () => startRunUpScoreDrive());
+
+      el.btnShareFinal.addEventListener('click', () => {
+        shareOrCopy(buildShareCardText(), 'YARDLINE Box Score');
+      });
+
+      el.btnChallengeFriend.addEventListener('click', () => {
+        const link = buildChallengeLink();
+        const msg = `🏈 Beat my YARDLINE drive (${state.touchdownsBanked} TD · ${state.totalYardsGained} yds): ${link}`;
+        shareOrCopy(msg, 'YARDLINE Head-to-Head Challenge');
+      });
+
+      el.btnDoneFinal.addEventListener('click', () => {
+        refreshStartScreen();
+        showScreen('start');
+      });
+
+      // Settings & Stats Sheets
+      const openSettings = () => { refreshSettingsSheet(); el.sheetSettings.classList.remove('hidden'); };
+      const closeSettings = () => el.sheetSettings.classList.add('hidden');
+      const openStats = () => { refreshStatsSheet(); setStatsTab(state.statsTab || 'career'); el.sheetStats.classList.remove('hidden'); };
+      if (el.statsTabCareer) el.statsTabCareer.addEventListener('click', () => setStatsTab('career'));
+      if (el.statsTabLeaderboard) el.statsTabLeaderboard.addEventListener('click', () => setStatsTab('leaderboard'));
+      const setLbBoard = (board) => {
+        state.lbBoard = board;
+        if (el.lbBoardGlobal) el.lbBoardGlobal.className = board === 'global' ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        if (el.lbBoardFriends) el.lbBoardFriends.className = board === 'friends' ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-turf text-obsidian' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        if (el.lbRoomRow) el.lbRoomRow.classList.toggle('hidden', board !== 'friends');
+        loadLeaderboard();
+      };
+      if (el.lbBoardGlobal) el.lbBoardGlobal.addEventListener('click', () => setLbBoard('global'));
+      if (el.lbBoardFriends) el.lbBoardFriends.addEventListener('click', () => setLbBoard('friends'));
+      if (el.lbRoomInput) {
+        try { el.lbRoomInput.value = getLeaderboardRoom(); } catch (_) {}
+        el.lbRoomInput.addEventListener('change', () => {
+          try { localStorage.setItem('yardline_lb_room', el.lbRoomInput.value.trim().slice(0, 32)); } catch (_) {}
+          if (state.lbBoard === 'friends') loadLeaderboard();
+        });
+      }
+      const closeStats = () => el.sheetStats.classList.add('hidden');
+
+      el.btnOpenSettings.addEventListener('click', openSettings);
+      el.btnCloseSettings.addEventListener('click', closeSettings);
+      el.sheetSettings.addEventListener('click', (e) => { if (e.target === el.sheetSettings) closeSettings(); });
+
+      el.btnOpenStats.addEventListener('click', openStats);
+      el.btnCloseStats.addEventListener('click', closeStats);
+      el.sheetStats.addEventListener('click', (e) => { if (e.target === el.sheetStats) closeStats(); });
+
+      el.togglePeeWee.addEventListener('click', () => {
+        state.isPeeWee = !state.isPeeWee;
+        try { localStorage.setItem('yardline_peewee', String(state.isPeeWee)); } catch (_) {}
+        refreshSettingsSheet();
+        refreshStartScreen();
+      });
+
+      el.toggleSound.addEventListener('click', () => {
+        Sound.setEnabled(!Sound.isEnabled());
+        refreshSettingsSheet();
+      });
+
+      el.inputPlayerName.addEventListener('input', () => {
+        state.playerName = el.inputPlayerName.value.trim().slice(0, 20);
+        try { localStorage.setItem('yardline_player_name', state.playerName); } catch (_) {}
+      });
+
+      // Keyboard Shortcuts (Enter on Result, Escape on Sheets)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeSettings();
+          closeStats();
+          return;
+        }
+        if (e.key === 'Enter' && state.screen === 'result' && !state.scoredTDOnLastSnap) {
+          e.preventDefault();
+          el.btnNextPlay.click();
+        }
+      });
+
+      // iOS visualViewport soft-keyboard adjustment
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+          const isKeyboard = window.visualViewport.height < window.innerHeight * 0.78;
+          document.body.classList.toggle('keyboard-open', isKeyboard);
+        });
+      }
+
+      // Check incoming #h2h= challenge hash
+      function checkIncomingHash() {
+        const decoded = decodeH2HPayload(window.location.hash);
+        if (decoded) {
+          state.incomingH2H = decoded;
+          refreshStartScreen();
+        }
+      }
+      window.addEventListener('hashchange', checkIncomingHash);
+
+      // Boot
+      window.onload = async function () {
+        await loadExternalPrompts();
+        await loadHostedDailySchedule();
+        checkIncomingHash();
+        refreshStartScreen();
+        showScreen('start');
+      };
+    })();
+  </script>
+</body>
+</html>

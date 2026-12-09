@@ -1,0 +1,129 @@
+{
+  "version": "v1",
+  "2026-11-29": [
+    "geo-pacific-001",
+    "geo-landlocked-002",
+    "nature-flightless-003",
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007"
+  ],
+  "2026-11-30": [
+    "geo-landlocked-002",
+    "nature-flightless-003",
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008"
+  ],
+  "2026-12-01": [
+    "nature-flightless-003",
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001"
+  ],
+  "2026-12-02": [
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001",
+    "geo-landlocked-002"
+  ],
+  "2026-12-03": [
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001",
+    "geo-landlocked-002",
+    "nature-flightless-003"
+  ],
+  "2026-12-04": [
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001",
+    "geo-landlocked-002",
+    "nature-flightless-003",
+    "sci-elements-004"
+  ],
+  "2026-12-05": [
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001",
+    "geo-landlocked-002",
+    "nature-flightless-003",
+    "sci-elements-004",
+    "life-lens-005"
+  ],
+  "2026-12-06": [
+    "pop-space-008",
+    "geo-pacific-001",
+    "geo-landlocked-002",
+    "nature-flightless-003",
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006"
+  ],
+  "2026-12-07": [
+    "geo-pacific-001",
+    "geo-landlocked-002",
+    "nature-flightless-003",
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007"
+  ],
+  "2026-12-08": [
+    "geo-landlocked-002",
+    "nature-flightless-003",
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008"
+  ],
+  "2026-12-09": [
+    "nature-flightless-003",
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001"
+  ],
+  "2026-12-10": [
+    "sci-elements-004",
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001",
+    "geo-landlocked-002"
+  ],
+  "2026-12-11": [
+    "life-lens-005",
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001",
+    "geo-landlocked-002",
+    "nature-flightless-003"
+  ],
+  "2026-12-12": [
+    "music-strings-006",
+    "food-stonefruit-007",
+    "pop-space-008",
+    "geo-pacific-001",
+    "geo-landlocked-002",
+    "nature-flightless-003",
+    "sci-elements-004"
+  ]
+}
