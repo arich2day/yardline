@@ -1893,11 +1893,16 @@
         });
       }
 
+      function fmtYds(v) {
+        const n = Math.round(Number(v) * 10) / 10;
+        return Number.isInteger(n) ? String(n) : n.toFixed(1);
+      }
       function formatYardLine(yard) {
-        if (yard >= 100) return 'Touchdown!';
-        if (yard === 50) return 'Midfield (50)';
-        if (yard < 50) return `Own ${yard} yd line`;
-        return `Opp ${100 - yard} yd line`;
+        const y = Math.round(yard);
+        if (y >= 100) return 'Touchdown!';
+        if (y === 50) return 'Midfield (50)';
+        if (y < 50) return `Own ${y} yd line`;
+        return `Opp ${100 - y} yd line`;
       }
 
       function clearPlayTimer() {
@@ -2068,7 +2073,7 @@
         const promptObj = getCurrentPrompt();
         showScreen('play');
 
-        el.playTopStatus.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax} · ${state.totalYardsGained} yds`;
+        el.playTopStatus.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax} · ${fmtYds(state.totalYardsGained)} yds`;
         el.playFieldPosLabel.textContent = formatYardLine(state.fieldYardLine);
         el.playTDCountLabel.textContent = `${state.touchdownsBanked} TD${state.touchdownsBanked === 1 ? '' : 's'}`;
 
@@ -2106,6 +2111,8 @@
         // Optional Play Clock
         const diff = DIFF_BY_ID[state.difficulty] || DIFF_BY_ID.starter;
         const clockLimit = state.isPeeWee ? 0 : diff.clock;
+        state.playStartTime = Date.now();
+        state.playClockLimit = clockLimit;
 
         if (clockLimit <= 0) {
           el.playTimerPill.textContent = '∞';
@@ -2145,14 +2152,28 @@
 
         const promptObj = getCurrentPrompt();
         const prevYardLine = state.fieldYardLine;
+        const answerSeconds = timedOut
+          ? (state.playClockLimit || 0)
+          : Math.max(0, (Date.now() - (state.playStartTime || Date.now())) / 1000);
         const result = await evaluatePlay(promptObj, rawAnswer, timedOut, state.difficulty, state.isPeeWee);
 
-        const nextRawYardLine = prevYardLine + result.yards;
+        // Speed bonus, up to +10 percent: fast answers earn more, slow answers earn the base yards.
+        // Clocked tiers use time left on the clock; no-clock tiers use a 10 second soft cap.
+        let playYards = result.yards;
+        let speedBonus = 0;
+        if (result.yards > 0 && result.yards < 99) {
+          const limit = (state.playClockLimit || 0) > 0 ? state.playClockLimit : 10;
+          const fractionLeft = Math.max(0, Math.min(1, (limit - answerSeconds) / limit));
+          speedBonus = Math.round(result.yards * 0.10 * fractionLeft * 10) / 10;
+          playYards = Math.round((result.yards + speedBonus) * 10) / 10;
+        }
+
+        const nextRawYardLine = prevYardLine + playYards;
         const scoredTD = nextRawYardLine >= 100;
         const clampedNextYardLine = scoredTD ? 100 : Math.max(1, nextRawYardLine);
 
         state.fieldYardLine = clampedNextYardLine;
-        state.totalYardsGained += Math.max(0, result.yards);
+        state.totalYardsGained = Math.round((state.totalYardsGained + Math.max(0, playYards)) * 10) / 10;
         state.scoredTDOnLastSnap = scoredTD;
 
         if (scoredTD) {
@@ -2169,7 +2190,10 @@
           userAnswer: timedOut ? '(Clock Expired)' : (rawAnswer || '').trim(),
           canonical: result.canonical,
           tier: result.tier,
-          yards: result.yards,
+          yards: playYards,
+          baseYards: result.yards,
+          speedBonus,
+          answerSeconds: Math.round(answerSeconds * 10) / 10,
           crowd: result.crowd,
           route: result.route,
           commentary: result.commentary,
@@ -2210,8 +2234,10 @@
         function tick(now) {
           const t = Math.min(1, (now - start) / durationMs);
           const eased = 1 - Math.pow(1 - t, 3);
-          const val = Math.round(from + (target - from) * eased);
-          el.textContent = val > 0 ? '+' + val + ' YDS' : val < 0 ? val + ' YDS' : '0 YDS';
+          const rawVal = from + (target - from) * eased;
+          const val = Math.round(rawVal * 10) / 10;
+          const shown = Number.isInteger(val) ? String(val) : val.toFixed(1);
+          el.textContent = val > 0 ? '+' + shown + ' YDS' : val < 0 ? shown + ' YDS' : '0 YDS';
           if (t < 1) requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);
@@ -2246,7 +2272,7 @@
         }
 
         el.resultPlayCounter.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax}`;
-        el.resultTotalYds.textContent = `Total: ${state.totalYardsGained} yds`;
+        el.resultTotalYds.textContent = `Total: ${fmtYds(state.totalYardsGained)} yds`;
 
         // Animate horizontal pass tracer & ball
         const startPct = Math.min(96, Math.max(2, rec.prevYardLine));
@@ -2315,7 +2341,7 @@
         void el.resultYardsBig.offsetWidth;
         el.resultYardsBig.classList.add('anim-yards-pop');
         countUpYards(el.resultYardsBig, rec.yards, isDesktopResult ? 700 : 450);
-        el.resultRouteRarity.textContent = `${rec.route} · ${rec.crowd}`;
+        el.resultRouteRarity.textContent = `${rec.route} · ${rec.crowd}` + (rec.speedBonus > 0 ? ` · +${fmtYds(rec.speedBonus)} yds speed (${fmtYds(rec.answerSeconds)}s)` : '');
 
         // Answer, Tier Badge & Commentary
         const tierStyle = (TIERS[rec.tier] || TIERS.Incomplete).badge;
