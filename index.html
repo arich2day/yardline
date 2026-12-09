@@ -243,6 +243,61 @@
       animation: pulseSubtle 1.2s ease-in-out infinite;
     }
 
+
+    /* Result animations: punchy on mobile, cooler on desktop */
+    @keyframes yardPop {
+      0% { transform: scale(0.7); }
+      55% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+    .anim-yards-pop { animation: yardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .anim-shake { animation: cardShake 0.45s ease; }
+    @keyframes flashRed {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      100% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+    }
+    .anim-flash-red { animation: flashRed 0.6s ease-out; }
+    @keyframes flashGold {
+      0% { box-shadow: 0 0 0 0 rgba(245, 183, 0, 0.55); }
+      100% { box-shadow: 0 0 0 22px rgba(245, 183, 0, 0); }
+    }
+    .anim-flash-gold { animation: flashGold 0.7s ease-out; }
+    @keyframes tdPop {
+      0% { transform: scale(0.6); }
+      60% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+    .anim-td-pop { animation: tdPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes confettiFall {
+      to { transform: translateY(440px) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute; top: -12px; width: 8px; height: 14px;
+      border-radius: 2px; opacity: 0.95; pointer-events: none;
+      animation: confettiFall 1.1s ease-in forwards;
+    }
+    .anim-turf-glow .turf-track { box-shadow: 0 0 24px rgba(34, 197, 94, 0.45); }
+    @keyframes ballArc {
+      0% { transform: translate(-50%, -50%); }
+      50% { transform: translate(-50%, -170%); }
+      100% { transform: translate(-50%, -50%); }
+    }
+    @media (min-width: 768px) {
+      .anim-ball-arc { animation: ballArc 0.7s ease; }
+      .anim-yards-pop { animation-duration: 0.6s; }
+      .anim-turf-glow .turf-track { box-shadow: 0 0 32px rgba(34, 197, 94, 0.6); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-yards-pop, .anim-shake, .anim-flash-red, .anim-flash-gold, .anim-td-pop, .anim-ball-arc, .confetti-piece { animation: none !important; }
+    }
+
     .ios-scroll {
       -webkit-overflow-scrolling: touch;
     }
@@ -444,7 +499,8 @@
     <!-- =====================================================================
          SCREEN 3: RESULT (Air Yards, Turf Animation, Rarity & Examples)
     ====================================================================== -->
-    <section id="screenResult" class="hidden silo-card p-5 sm:p-7 flex flex-col view-enter">
+    <section id="screenResult" class="hidden silo-card relative overflow-hidden p-5 sm:p-7 flex flex-col view-enter">
+      <div id="resultConfetti" class="pointer-events-none absolute inset-0 overflow-hidden z-30 rounded-3xl"></div>
       <!-- Top Bar -->
       <div class="flex items-center justify-between text-xs font-semibold text-slate-400 tabular-nums">
         <span id="resultPlayCounter">Play 1 of 7</span>
@@ -2131,9 +2187,63 @@
         renderResultScreen(record);
       }
 
+
+      function burstConfetti(count, colors) {
+        const box = document.getElementById('resultConfetti');
+        if (!box) return;
+        box.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const piece = document.createElement('div');
+          piece.className = 'confetti-piece';
+          piece.style.left = Math.floor(Math.random() * 96) + '%';
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDelay = (Math.random() * 0.25) + 's';
+          piece.style.animationDuration = (0.9 + Math.random() * 0.5) + 's';
+          piece.style.transform = 'rotate(' + Math.floor(Math.random() * 360) + 'deg)';
+          box.appendChild(piece);
+        }
+        setTimeout(() => { box.innerHTML = ''; }, 1600);
+      }
+      function countUpYards(el, target, durationMs) {
+        const start = performance.now();
+        const from = 0;
+        function tick(now) {
+          const t = Math.min(1, (now - start) / durationMs);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const val = Math.round(from + (target - from) * eased);
+          el.textContent = val > 0 ? '+' + val + ' YDS' : val < 0 ? val + ' YDS' : '0 YDS';
+          if (t < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
       function renderResultScreen(rec) {
         showScreen('result');
         Sound.result(rec.yards, rec.scoredTD);
+        // Punchy on mobile, cooler on desktop
+        const isDesktopResult = window.matchMedia('(min-width: 768px)').matches;
+        const resultScreen = document.getElementById('screenResult');
+        const resultIsGain = rec.yards > 0;
+        const resultIsSack = rec.yards < 0;
+        if (resultScreen) {
+          resultScreen.classList.remove('anim-shake', 'anim-flash-red', 'anim-flash-gold', 'anim-turf-glow');
+          void resultScreen.offsetWidth;
+          if (resultIsSack || !resultIsGain) {
+            resultScreen.classList.add('anim-shake', 'anim-flash-red');
+          } else if (rec.scoredTD) {
+            resultScreen.classList.add('anim-flash-gold', 'anim-turf-glow');
+          } else {
+            resultScreen.classList.add('anim-turf-glow');
+          }
+          if (isDesktopResult && resultIsGain) {
+            const ball = document.getElementById('resultBallMarker');
+            if (ball) { ball.classList.remove('anim-ball-arc'); void ball.offsetWidth; ball.classList.add('anim-ball-arc'); }
+          }
+          if (resultIsGain) {
+            const golds = ['#F5B700', '#22C55E', '#F8FAFC'];
+            burstConfetti(rec.scoredTD ? (isDesktopResult ? 60 : 24) : (isDesktopResult ? 36 : 18), golds);
+          }
+        }
 
         el.resultPlayCounter.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax}`;
         el.resultTotalYds.textContent = `Total: ${state.totalYardsGained} yds`;
@@ -2193,11 +2303,18 @@
         // Hero Yardage & TD Callout
         el.resultTDBadge.classList.toggle('hidden', !rec.scoredTD);
         el.resultTDBadge.textContent = state.touchdownsBanked > 1 ? `TOUCHDOWN #${state.touchdownsBanked}!` : 'TOUCHDOWN!';
+        el.resultTDBadge.classList.remove('anim-td-pop');
+        void el.resultTDBadge.offsetWidth;
+        if (rec.scoredTD) el.resultTDBadge.classList.add('anim-td-pop');
 
         el.resultYardsBig.textContent = rec.yards > 0 ? `+${rec.yards} YDS` : rec.yards < 0 ? `${rec.yards} YDS` : '0 YDS';
         el.resultYardsBig.className = `font-display text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums ${
           rec.scoredTD ? 'text-gold' : isGain ? 'text-turf' : 'text-flag'
         }`;
+        el.resultYardsBig.classList.remove('anim-yards-pop');
+        void el.resultYardsBig.offsetWidth;
+        el.resultYardsBig.classList.add('anim-yards-pop');
+        countUpYards(el.resultYardsBig, rec.yards, isDesktopResult ? 700 : 450);
         el.resultRouteRarity.textContent = `${rec.route} · ${rec.crowd}`;
 
         // Answer, Tier Badge & Commentary
