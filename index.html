@@ -610,6 +610,13 @@
         <div id="finalH2HResult" class="hidden mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slateelev border border-gold/40 text-xs font-bold text-gold"></div>
       </div>
 
+      <!-- Drive Log: Krillion-style chart of the game-winning drive -->
+      <div id="finalDriveLog" class="mt-5 rounded-2xl bg-obsidian/65 border border-hairline p-4">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400"><span>Drive Log</span><span>Further = Rarer</span></div>
+        <svg id="driveLogSvg" viewBox="0 0 440 220" class="w-full mt-2" role="img" aria-label="Drive log chart"></svg>
+        <div id="driveLogCaption" class="mt-1 text-xs text-slate-400 leading-relaxed"></div>
+      </div>
+
       <!-- Clean 7-Row Play-by-Play Breakdown -->
       <div id="finalBreakdownList" class="ios-scroll mt-5 divide-y divide-hairline rounded-2xl bg-obsidian/65 border border-hairline max-h-[260px] overflow-y-auto">
       </div>
@@ -1808,6 +1815,9 @@
         finalStreakPill: byId('finalStreakPill'),
         finalH2HResult: byId('finalH2HResult'),
         finalBreakdownList: byId('finalBreakdownList'),
+        finalDriveLog: byId('finalDriveLog'),
+        driveLogSvg: byId('driveLogSvg'),
+        driveLogCaption: byId('driveLogCaption'),
         btnShareFinal: byId('btnShareFinal'),
         btnDoneFinal: byId('btnDoneFinal'),
         btnChallengeFriend: byId('btnChallengeFriend'),
@@ -2384,6 +2394,111 @@
         presentNextSnap();
       }
 
+
+      function driveLogPoints() {
+        const pts = [];
+        state.playHistory.forEach((rec, i) => {
+          const color = rec.scoredTD ? '#F5B700' : rec.yards >= 70 ? '#22C55E' : rec.yards >= 40 ? '#3B82F6' : rec.yards > 0 ? '#E2E8F0' : '#EF4444';
+          pts.push({ play: i + 1, yards: rec.yards, cumulative: Math.max(0, Math.min(100, rec.newYardLine)), scoredTD: !!rec.scoredTD, color });
+        });
+        return pts;
+      }
+      function renderDriveLog() {
+        const svg = el.driveLogSvg;
+        if (!svg) return;
+        const pts = driveLogPoints();
+        const NS = 'http://www.w3.org/2000/svg';
+        svg.innerHTML = '';
+        if (!pts.length) { el.finalDriveLog.classList.add('hidden'); return; }
+        el.finalDriveLog.classList.remove('hidden');
+        const W = 440, H = 220, L = 40, R = 420, B = 180, T = 20;
+        const xFor = (i) => pts.length === 1 ? 230 : L + 30 + i * (R - L - 60) / (pts.length - 1);
+        const yFor = (yd) => B - (Math.max(0, Math.min(100, yd)) / 100) * (B - T);
+        const mk = (tag, attrs) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); svg.appendChild(n); return n; };
+        [0, 25, 50, 75, 100].forEach((yd) => {
+          const y = yFor(yd);
+          mk('line', { x1: L, y1: y, x2: R, y2: y, stroke: '#263248', 'stroke-width': 1, 'stroke-dasharray': yd === 0 ? '0' : '4 4' });
+          const t = mk('text', { x: 8, y: y + 4, fill: '#94A3B8', 'font-size': 10 }); t.textContent = String(yd);
+        });
+        mk('line', { x1: L, y1: T, x2: L, y2: B, stroke: '#263248', 'stroke-width': 1 });
+        const line = mk('polyline', { points: pts.map((pt, i) => `${xFor(i)},${yFor(pt.cumulative)}`).join(' '), fill: 'none', stroke: '#22C55E', 'stroke-width': 3, 'stroke-linejoin': 'round' });
+        pts.forEach((pt, i) => {
+          const x = xFor(i), y = yFor(pt.cumulative);
+          mk('circle', { cx: x, cy: y, r: pt.scoredTD ? 9 : 7, fill: pt.color, stroke: '#0B1220', 'stroke-width': 2 });
+          const lbl = mk('text', { x, y: Math.max(12, y - 14), fill: pt.scoredTD ? '#F5B700' : '#CBD5E1', 'font-size': 11, 'font-weight': pt.scoredTD ? 700 : 400, 'text-anchor': 'middle' });
+          lbl.textContent = pt.scoredTD ? 'TD' : (pt.yards > 0 ? '+' + fmtYds(pt.yards) : fmtYds(pt.yards));
+          const num = mk('text', { x, y: B + 18, fill: pt.scoredTD ? '#F5B700' : '#94A3B8', 'font-size': 11, 'font-weight': pt.scoredTD ? 700 : 400, 'text-anchor': 'middle' });
+          num.textContent = pt.scoredTD ? `${pt.play} TD` : String(pt.play);
+        });
+        el.driveLogCaption.textContent = pts.map((pt) => pt.scoredTD ? `Play ${pt.play}, TD` : `Play ${pt.play}, ${fmtYds(pt.yards)} yds`).join(' \u00b7 ');
+      }
+      function buildDriveLogImage() {
+        return new Promise((resolve, reject) => {
+          try {
+            const pts = driveLogPoints();
+            const stats = loadStats();
+            const c = document.createElement('canvas');
+            c.width = 880; c.height = 640;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0B1220'; ctx.fillRect(0, 0, 880, 640);
+            ctx.fillStyle = '#F8FAFC'; ctx.font = '800 44px system-ui, sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('YARDLINE', 48, 72);
+            ctx.fillStyle = '#94A3B8'; ctx.font = '700 22px system-ui, sans-serif';
+            const dateStr = new Date(getUtcTodayKey() + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+            ctx.fillText(state.mode === 'daily' ? `Daily, ${dateStr}` : 'Drive', 48, 108);
+            const headline = state.touchdownsBanked > 0
+              ? `Touchdown in ${state.playsToFirstTD} play${state.playsToFirstTD === 1 ? '' : 's'}`
+              : 'Turnover on Downs';
+            ctx.fillStyle = '#FFFFFF'; ctx.font = '800 52px system-ui, sans-serif';
+            ctx.fillText(headline, 48, 172);
+            ctx.fillStyle = '#A7F3D0'; ctx.font = '700 28px system-ui, sans-serif';
+            ctx.fillText(`${fmtYds(state.totalYardsGained)} yards` + (state.mode === 'daily' && stats.streak > 0 ? `  \u00b7  ${stats.streak} day streak` : ''), 48, 214);
+            const L = 90, R = 830, B = 520, T = 260;
+            const xFor = (i) => pts.length === 1 ? 460 : L + 40 + i * (R - L - 80) / (pts.length - 1);
+            const yFor = (yd) => B - (Math.max(0, Math.min(100, yd)) / 100) * (B - T);
+            ctx.strokeStyle = '#263248'; ctx.lineWidth = 2; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillStyle = '#94A3B8'; ctx.textAlign = 'left';
+            [0, 25, 50, 75, 100].forEach((yd) => {
+              const y = yFor(yd);
+              ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
+              ctx.fillText(String(yd), 48, y + 7);
+            });
+            ctx.strokeStyle = '#22C55E'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.beginPath();
+            pts.forEach((pt, i) => { const x = xFor(i), y = yFor(pt.cumulative); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+            ctx.stroke();
+            pts.forEach((pt, i) => {
+              const x = xFor(i), y = yFor(pt.cumulative);
+              ctx.beginPath(); ctx.arc(x, y, pt.scoredTD ? 16 : 12, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#0B1220'; ctx.stroke();
+              ctx.font = (pt.scoredTD ? '800 22px' : '600 20px') + ' system-ui, sans-serif'; ctx.textAlign = 'center';
+              ctx.fillStyle = pt.scoredTD ? '#F5B700' : '#CBD5E1';
+              ctx.fillText(pt.scoredTD ? 'TD' : (pt.yards > 0 ? '+' + fmtYds(pt.yards) : fmtYds(pt.yards)), x, Math.max(250, y - 24));
+              ctx.fillStyle = pt.scoredTD ? '#F5B700' : '#94A3B8';
+              ctx.fillText(pt.scoredTD ? `${pt.play} TD` : String(pt.play), x, B + 36);
+            });
+            ctx.textAlign = 'left'; ctx.fillStyle = '#64748B'; ctx.font = '600 20px system-ui, sans-serif';
+            ctx.fillText('Answer. Drive. Score.  \u00b7  arich2day.github.io/yardline', 48, 600);
+            c.toBlob((blob) => blob ? resolve(blob) : reject(new Error('image failed')), 'image/png');
+          } catch (e) { reject(e); }
+        });
+      }
+      async function shareFinalAsImage() {
+        const text = buildShareCardText();
+        try {
+          const blob = await buildDriveLogImage();
+          const file = new File([blob], 'yardline-drive.png', { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+            await navigator.share({ title: 'YARDLINE', text, files: [file] });
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'yardline-drive.png'; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          copyTextToClipboard(text);
+          showToast('Image downloaded, text copied');
+        } catch (_) {
+          shareOrCopy(text, 'YARDLINE Box Score');
+        }
+      }
+
       function renderFinalScreen() {
         clearPlayTimer();
         showScreen('final');
@@ -2423,7 +2538,8 @@
             ? 'HEAD-TO-HEAD · FINAL'
             : 'PRACTICE DRIVE · FINAL';
         el.finalModeEyebrow.textContent = modeLabel;
-        el.finalTotalYards.textContent = String(state.totalYardsGained);
+        el.finalTotalYards.textContent = fmtYds(state.totalYardsGained);
+        renderDriveLog();
 
         if (wonDrive) {
           el.finalSubline.textContent = `${state.touchdownsBanked} Touchdown${state.touchdownsBanked === 1 ? '' : 's'} · TD #1 in ${state.playsToFirstTD} play${state.playsToFirstTD === 1 ? '' : 's'} (${state.driveElapsedSec}s)`;
@@ -2484,7 +2600,7 @@
 
           const ydsLine = document.createElement('div');
           ydsLine.className = `text-sm font-extrabold ${rec.scoredTD ? 'text-gold' : rec.yards > 0 ? 'text-turf' : 'text-flag'}`;
-          ydsLine.textContent = rec.scoredTD ? `TD (+${rec.yards})` : rec.yards > 0 ? `+${rec.yards} yds` : `${rec.yards} yds`;
+          ydsLine.textContent = rec.scoredTD ? `TD (+${fmtYds(rec.yards)})` : rec.yards > 0 ? `+${fmtYds(rec.yards)} yds` : `${fmtYds(rec.yards)} yds`;
 
           const tierLine = document.createElement('div');
           tierLine.className = 'text-[10px] font-semibold text-slate-400 uppercase';
@@ -2501,17 +2617,20 @@
 
       function buildShareCardText() {
         const stats = loadStats();
+        const dateStr = new Date(getUtcTodayKey() + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
         const header = state.mode === 'daily'
-          ? `🏈 YARDLINE Daily (${getUtcTodayKey()} UTC)`
-          : '🏈 YARDLINE Drive';
+          ? `YARDLINE Daily, ${dateStr}`
+          : 'YARDLINE Drive';
         const tdLine = state.touchdownsBanked > 0
-          ? `🏆 ${state.touchdownsBanked} TD${state.touchdownsBanked === 1 ? '' : 's'} (TD #1 in ${state.playsToFirstTD} plays) · ${state.totalYardsGained} yds`
-          : `🛑 Turnover on Downs · ${state.totalYardsGained} yds`;
-        const streakLine = state.mode === 'daily' && stats.streak > 0 ? `\n🔥 ${stats.streak} Day Streak` : '';
+          ? `${state.touchdownsBanked} TD in ${state.playsToFirstTD} play${state.playsToFirstTD === 1 ? '' : 's'} \u00b7 ${fmtYds(state.totalYardsGained)} yds`
+          : `Turnover on Downs \u00b7 ${fmtYds(state.totalYardsGained)} yds`;
+        const playLines = state.playHistory.map((r, i) => r.scoredTD ? `P${i + 1} TD` : `P${i + 1} ${fmtYds(r.yards)} yds`).join(', ');
         const strips = state.playHistory.map(r => (
-          r.scoredTD ? '🟨' : r.yards >= 70 ? '🟩' : r.yards >= 40 ? '🟦' : r.yards > 0 ? '⬜' : '🟥'
+          r.scoredTD ? '\u{1F7E8}' : r.yards >= 70 ? '\u{1F7E9}' : r.yards >= 40 ? '\u{1F7E6}' : r.yards > 0 ? '\u{2B1C}' : '\u{1F7E5}'
         )).join('');
-        return `${header}\n${tdLine}${streakLine}\n${strips}`;
+        const streakLine = state.mode === 'daily' && stats.streak > 0 ? `\n\u{1F525} ${stats.streak} Day Streak` : '';
+        const playUrl = window.location.href.startsWith('http') ? window.location.href.split('#')[0] : 'https://arich2day.github.io/yardline/';
+        return `${header}\n${tdLine}\n${playLines}\n${strips}${streakLine}\nPlay it: ${playUrl}`;
       }
 
       function buildChallengeLink() {
@@ -2581,7 +2700,7 @@
       el.btnRunUpScore.addEventListener('click', () => startRunUpScoreDrive());
 
       el.btnShareFinal.addEventListener('click', () => {
-        shareOrCopy(buildShareCardText(), 'YARDLINE Box Score');
+        shareFinalAsImage();
       });
 
       el.btnChallengeFriend.addEventListener('click', () => {
