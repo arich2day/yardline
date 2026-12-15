@@ -387,6 +387,10 @@
         <button id="btnOpenStats" type="button" class="min-h-[44px] px-3 hover:text-white transition-colors">
           Stats
         </button>
+        <span class="text-hairline">•</span>
+        <button id="btnOpenVault" type="button" class="min-h-[44px] px-3 hover:text-white transition-colors">
+          The Vault
+        </button>
       </div>
     </section>
 
@@ -703,6 +707,30 @@
     <!-- =====================================================================
          MINIMAL BOTTOM SHEET: STATS
     ====================================================================== -->
+    <div id="sheetVault" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="ios-scroll sheet-enter w-full max-w-[480px] bg-slatecard border-t sm:border border-hairline rounded-t-3xl sm:rounded-3xl p-6 max-h-[88dvh] overflow-y-auto">
+        <div class="w-10 h-1 rounded-full bg-hairline mx-auto mb-4 sm:hidden"></div>
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-lg font-bold text-white">The Vault</h2>
+          <button id="btnCloseVault" type="button" class="min-h-[36px] min-w-[36px] rounded-full bg-slateelev text-slate-400 hover:text-white flex items-center justify-center" aria-label="Close The Vault">✕</button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Every episode, same for everyone. An episode is a UTC date. Tap a date to recall its drive log and prompts.</p>
+        <div class="grid grid-cols-3 gap-2.5 tabular-nums mb-4">
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3 text-center"><div id="vaultEpisodesCount" class="text-xl font-extrabold text-white">0</div><div class="text-[11px] text-slate-400 mt-0.5">Played</div></div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3 text-center"><div id="vaultTDsCount" class="text-xl font-extrabold text-gold">0</div><div class="text-[11px] text-slate-400 mt-0.5">TDs</div></div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3 text-center"><div id="vaultBestYds" class="text-xl font-extrabold text-turf">0</div><div class="text-[11px] text-slate-400 mt-0.5">Best yds</div></div>
+        </div>
+        <div id="vaultDetail" class="hidden rounded-2xl bg-obsidian/65 border border-hairline p-4 mb-4">
+          <div id="vaultDetailTitle" class="text-sm font-extrabold text-white"></div>
+          <svg id="vaultSvg" viewBox="0 0 440 220" class="w-full mt-2" role="img" aria-label="Episode drive log chart"></svg>
+          <div id="vaultDetailCaption" class="mt-1 text-xs text-slate-400 leading-relaxed"></div>
+          <div id="vaultPrompts" class="mt-3"></div>
+        </div>
+        <div id="vaultList" class="flex flex-col gap-2"></div>
+        <p class="mt-4 text-xs text-slate-500 text-center">Episodes are keyed by UTC date and saved on this device, database ready for shared logging later.</p>
+      </div>
+    </div>
+
     <div id="sheetStats" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div class="ios-scroll sheet-enter w-full max-w-[480px] bg-slatecard border-t sm:border border-hairline rounded-t-3xl sm:rounded-3xl p-6 max-h-[88dvh] overflow-y-auto">
         <div class="w-10 h-1 rounded-full bg-hairline mx-auto mb-4 sm:hidden"></div>
@@ -1767,6 +1795,7 @@
         btnPlayPractice: byId('btnPlayPractice'),
         btnOpenSettings: byId('btnOpenSettings'),
         btnOpenStats: byId('btnOpenStats'),
+        btnOpenVault: byId('btnOpenVault'),
         // Play
         btnQuitPlay: byId('btnQuitPlay'),
         playTopStatus: byId('playTopStatus'),
@@ -1830,6 +1859,17 @@
         toggleSound: byId('toggleSound'),
         inputPlayerName: byId('inputPlayerName'),
         sheetStats: byId('sheetStats'),
+        sheetVault: byId('sheetVault'),
+        btnCloseVault: byId('btnCloseVault'),
+        vaultList: byId('vaultList'),
+        vaultDetail: byId('vaultDetail'),
+        vaultDetailTitle: byId('vaultDetailTitle'),
+        vaultSvg: byId('vaultSvg'),
+        vaultDetailCaption: byId('vaultDetailCaption'),
+        vaultPrompts: byId('vaultPrompts'),
+        vaultEpisodesCount: byId('vaultEpisodesCount'),
+        vaultTDsCount: byId('vaultTDsCount'),
+        vaultBestYds: byId('vaultBestYds'),
         btnCloseStats: byId('btnCloseStats'),
         statPlayed: byId('statPlayed'),
         statWinPct: byId('statWinPct'),
@@ -2403,14 +2443,11 @@
         });
         return pts;
       }
-      function renderDriveLog() {
-        const svg = el.driveLogSvg;
+      function drawDriveChart(svg, pts) {
         if (!svg) return;
-        const pts = driveLogPoints();
         const NS = 'http://www.w3.org/2000/svg';
         svg.innerHTML = '';
-        if (!pts.length) { el.finalDriveLog.classList.add('hidden'); return; }
-        el.finalDriveLog.classList.remove('hidden');
+        if (!pts.length) return;
         const W = 440, H = 220, L = 40, R = 420, B = 180, T = 20;
         const xFor = (i) => pts.length === 1 ? 230 : L + 30 + i * (R - L - 60) / (pts.length - 1);
         const yFor = (yd) => B - (Math.max(0, Math.min(100, yd)) / 100) * (B - T);
@@ -2421,7 +2458,7 @@
           const t = mk('text', { x: 8, y: y + 4, fill: '#94A3B8', 'font-size': 10 }); t.textContent = String(yd);
         });
         mk('line', { x1: L, y1: T, x2: L, y2: B, stroke: '#263248', 'stroke-width': 1 });
-        const line = mk('polyline', { points: pts.map((pt, i) => `${xFor(i)},${yFor(pt.cumulative)}`).join(' '), fill: 'none', stroke: '#22C55E', 'stroke-width': 3, 'stroke-linejoin': 'round' });
+        mk('polyline', { points: pts.map((pt, i) => `${xFor(i)},${yFor(pt.cumulative)}`).join(' '), fill: 'none', stroke: '#22C55E', 'stroke-width': 3, 'stroke-linejoin': 'round' });
         pts.forEach((pt, i) => {
           const x = xFor(i), y = yFor(pt.cumulative);
           mk('circle', { cx: x, cy: y, r: pt.scoredTD ? 9 : 7, fill: pt.color, stroke: '#0B1220', 'stroke-width': 2 });
@@ -2430,7 +2467,140 @@
           const num = mk('text', { x, y: B + 18, fill: pt.scoredTD ? '#F5B700' : '#94A3B8', 'font-size': 11, 'font-weight': pt.scoredTD ? 700 : 400, 'text-anchor': 'middle' });
           num.textContent = pt.scoredTD ? `${pt.play} TD` : String(pt.play);
         });
+      }
+      function renderDriveLog() {
+        const svg = el.driveLogSvg;
+        if (!svg) return;
+        const pts = driveLogPoints();
+        if (!pts.length) { el.finalDriveLog.classList.add('hidden'); return; }
+        el.finalDriveLog.classList.remove('hidden');
+        drawDriveChart(svg, pts);
         el.driveLogCaption.textContent = pts.map((pt) => pt.scoredTD ? `Play ${pt.play}, TD` : `Play ${pt.play}, ${fmtYds(pt.yards)} yds`).join(' \u00b7 ');
+      }
+      // The Vault: date-anchored episodes, same for everyone. Records are database ready (utc_date keyed).
+      const VAULT_START_DATE = '2026-11-29';
+      function episodeNumberFor(dateKey) {
+        const d = Date.parse(dateKey + 'T00:00:00Z');
+        const st = Date.parse(VAULT_START_DATE + 'T00:00:00Z');
+        return Math.max(1, Math.floor((d - st) / 86400000) + 1);
+      }
+      function episodeDates() {
+        const out = [];
+        let cur = Date.parse(getUtcTodayKey() + 'T00:00:00Z');
+        const st = Date.parse(VAULT_START_DATE + 'T00:00:00Z');
+        while (cur >= st && out.length < 90) { out.push(new Date(cur).toISOString().slice(0, 10)); cur -= 86400000; }
+        return out;
+      }
+      function loadEpisodeVault() { try { return JSON.parse(localStorage.getItem('yardline_episode_vault_v1') || '{}') || {}; } catch (_) { return {}; } }
+      function saveEpisodeVault(v) { try { localStorage.setItem('yardline_episode_vault_v1', JSON.stringify(v)); } catch (_) {} }
+      function isBetterVaultDrive(a, b) {
+        if (!b) return true;
+        if (a.touchdowns !== b.touchdowns) return a.touchdowns > b.touchdowns;
+        const ap = a.playsToTD || 99, bp = b.playsToTD || 99;
+        if (ap !== bp) return ap < bp;
+        return a.totalYards > b.totalYards;
+      }
+      function saveCurrentDriveToVault(stats) {
+        if (state.mode !== 'daily') return;
+        const date = getUtcTodayKey();
+        const rec = {
+          utc_date: date, episode: episodeNumberFor(date), touchdowns: state.touchdownsBanked,
+          playsToTD: state.playsToFirstTD, totalYards: state.totalYardsGained,
+          elapsedSec: state.driveElapsedSec || Math.max(1, Math.round((Date.now() - state.driveStartTime) / 1000)),
+          difficulty: state.difficulty, isPeeWee: !!state.isPeeWee, streak: (stats && stats.streak) || 0,
+          savedAt: new Date().toISOString(),
+          plays: state.playHistory.map(r => ({ prompt: r.prompt, canonical: r.canonical || r.userAnswer, tier: r.tier, yards: r.yards, baseYards: r.baseYards, speedBonus: r.speedBonus || 0, answerSeconds: r.answerSeconds, newYardLine: r.newYardLine, scoredTD: !!r.scoredTD })),
+        };
+        const v = loadEpisodeVault();
+        const key = date + (rec.isPeeWee ? '-peewee' : '');
+        const prev = v[key];
+        rec.attempts = ((prev && prev.attempts) || 0) + 1;
+        if (isBetterVaultDrive(rec, prev)) v[key] = rec; else if (prev) { prev.attempts = rec.attempts; v[key] = prev; }
+        saveEpisodeVault(v);
+      }
+      function getEpisodePrompts(dateKey, isPeeWee) {
+        const pool = isPeeWee ? PEEWEE_VAULT : GENERAL_VAULT;
+        if (hostedDailySchedule && Array.isArray(hostedDailySchedule[dateKey])) {
+          const byId = Object.fromEntries(pool.map(p => [p.prompt_id, p]));
+          const pinned = hostedDailySchedule[dateKey].map(id => byId[id]).filter(Boolean);
+          if (pinned.length >= 7) return pinned.slice(0, 7);
+        }
+        const seed = `YARDLINE-DAILY-${DAILY_POOL_VERSION}-${dateKey}-${isPeeWee ? 'peewee' : 'standard'}`;
+        const rng = createSeededRng(seed);
+        const shuffled = [...pool];
+        for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+        const deck = []; const remaining = [...shuffled];
+        while (remaining.length > 0 && deck.length < 7) {
+          const lastCat = deck.length ? deck[deck.length - 1].cat : null;
+          const idx = remaining.findIndex(p => p.cat !== lastCat);
+          deck.push(remaining.splice(idx !== -1 ? idx : 0, 1)[0]);
+        }
+        return deck;
+      }
+      function vaultPoints(rec) {
+        return rec.plays.map((r, i) => ({ play: i + 1, yards: r.yards, cumulative: Math.max(0, Math.min(100, r.newYardLine)), scoredTD: !!r.scoredTD, color: r.scoredTD ? '#F5B700' : r.yards >= 70 ? '#22C55E' : r.yards >= 40 ? '#3B82F6' : r.yards > 0 ? '#E2E8F0' : '#EF4444' }));
+      }
+      function showVaultEpisode(date) {
+        const vault = loadEpisodeVault();
+        const rec = vault[date] || vault[date + '-peewee'];
+        const ep = episodeNumberFor(date);
+        const dateStr = new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+        el.vaultDetail.classList.remove('hidden');
+        el.vaultDetailTitle.textContent = `Episode #${ep} \u00b7 ${dateStr}` + (rec && rec.isPeeWee ? ' \u00b7 PeeWee' : '');
+        const prompts = getEpisodePrompts(date, rec ? rec.isPeeWee : state.isPeeWee);
+        if (rec) {
+          el.vaultSvg.classList.remove('hidden');
+          drawDriveChart(el.vaultSvg, vaultPoints(rec));
+          el.vaultDetailCaption.textContent = `${rec.touchdowns} TD \u00b7 ${fmtYds(rec.totalYards)} yds \u00b7 ` + rec.plays.map((r, i) => r.scoredTD ? `Play ${i + 1}, TD` : `Play ${i + 1}, ${fmtYds(r.yards)} yds`).join(' \u00b7 ');
+        } else {
+          el.vaultSvg.classList.add('hidden');
+          el.vaultDetailCaption.textContent = date === getUtcTodayKey() ? 'Today\u2019s episode. Play Daily to log your drive here.' : 'Not played yet. These are the 7 prompts everyone got that day.';
+        }
+        el.vaultPrompts.innerHTML = '';
+        prompts.forEach((p, i) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-start justify-between gap-3 py-2 border-b border-hairline last:border-0';
+          const left = document.createElement('div'); left.className = 'min-w-0';
+          const t1 = document.createElement('div'); t1.className = 'text-[11px] text-slate-400'; t1.textContent = `${i + 1}. ${(p.cat || p.category || 'GENERAL').toString().toUpperCase()}`;
+          const t2 = document.createElement('div'); t2.className = 'text-sm font-semibold text-white mt-0.5'; t2.textContent = p.prompt || '';
+          left.appendChild(t1); left.appendChild(t2);
+          const right = document.createElement('div'); right.className = 'text-right shrink-0 tabular-nums';
+          const played = rec && rec.plays[i];
+          if (played) {
+            const a = document.createElement('div'); a.className = 'text-xs font-bold text-white'; a.textContent = played.canonical || '';
+            const b = document.createElement('div'); b.className = 'text-[11px] font-bold ' + (played.scoredTD ? 'text-gold' : played.yards > 0 ? 'text-turf' : 'text-flag'); b.textContent = played.scoredTD ? 'TD' : `${fmtYds(played.yards)} yds`;
+            right.appendChild(a); right.appendChild(b);
+          }
+          row.appendChild(left); row.appendChild(right);
+          el.vaultPrompts.appendChild(row);
+        });
+        try { el.vaultDetail.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+      }
+      function refreshVaultSheet() {
+        const vault = loadEpisodeVault();
+        const played = Object.values(vault);
+        el.vaultEpisodesCount.textContent = String(played.length);
+        el.vaultTDsCount.textContent = String(played.reduce((a, r) => a + (r.touchdowns || 0), 0));
+        el.vaultBestYds.textContent = played.length ? fmtYds(Math.max(...played.map(r => r.totalYards || 0))) : '0';
+        el.vaultList.innerHTML = '';
+        episodeDates().forEach((date) => {
+          const rec = vault[date] || vault[date + '-peewee'];
+          const ep = episodeNumberFor(date);
+          const dateStr = new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+          const row = document.createElement('button'); row.type = 'button';
+          row.className = 'w-full text-left rounded-2xl border p-3.5 ' + (rec && rec.touchdowns > 0 ? 'bg-obsidian border-gold/40' : 'bg-obsidian border-hairline');
+          const top = document.createElement('div'); top.className = 'flex items-center justify-between gap-3';
+          const title = document.createElement('div'); title.className = 'font-bold text-white text-sm'; title.textContent = `Episode #${ep} \u00b7 ${dateStr}`;
+          const status = document.createElement('div');
+          const st = rec ? (rec.touchdowns > 0 ? `TD in ${rec.playsToTD}` : 'No TD') : (date === getUtcTodayKey() ? 'Today' : 'Not played');
+          status.className = 'text-xs font-bold ' + (rec && rec.touchdowns > 0 ? 'text-gold' : rec ? 'text-flag' : 'text-slate-400'); status.textContent = st;
+          top.appendChild(title); top.appendChild(status);
+          const sub = document.createElement('div'); sub.className = 'mt-1 text-xs text-slate-400';
+          sub.textContent = rec ? `${fmtYds(rec.totalYards)} yds \u00b7 ` + rec.plays.map((r, i) => r.scoredTD ? `P${i + 1} TD` : `P${i + 1} ${fmtYds(r.yards)}`).join(', ') : 'Same 7 prompts for everyone \u00b7 tap to see them';
+          row.appendChild(top); row.appendChild(sub);
+          row.addEventListener('click', () => showVaultEpisode(date));
+          el.vaultList.appendChild(row);
+        });
       }
       function buildDriveLogImage() {
         return new Promise((resolve, reject) => {
@@ -2530,6 +2700,7 @@
           }
         }
         saveStats(stats);
+        saveCurrentDriveToVault(stats);
         submitDailyScore(stats);
 
         const modeLabel = state.mode === 'daily'
@@ -2742,6 +2913,11 @@
       el.btnCloseSettings.addEventListener('click', closeSettings);
       el.sheetSettings.addEventListener('click', (e) => { if (e.target === el.sheetSettings) closeSettings(); });
 
+      const openVault = () => { refreshVaultSheet(); el.vaultDetail.classList.add('hidden'); el.sheetVault.classList.remove('hidden'); };
+      const closeVault = () => el.sheetVault.classList.add('hidden');
+      el.btnOpenVault.addEventListener('click', openVault);
+      el.btnCloseVault.addEventListener('click', closeVault);
+      el.sheetVault.addEventListener('click', (e) => { if (e.target === el.sheetVault) closeVault(); });
       el.btnOpenStats.addEventListener('click', openStats);
       el.btnCloseStats.addEventListener('click', closeStats);
       el.sheetStats.addEventListener('click', (e) => { if (e.target === el.sheetStats) closeStats(); });
