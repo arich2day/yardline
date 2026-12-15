@@ -2738,7 +2738,13 @@
         }, 2400);
       }
 
-      function copyTextToClipboard(text) {
+      async function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_) {}
+        }
         try {
           const ta = document.createElement('textarea');
           ta.value = text;
@@ -2766,7 +2772,7 @@
             if (err && err.name === 'AbortError') return;
           }
         }
-        const ok = copyTextToClipboard(text);
+        const ok = await copyTextToClipboard(text);
         showToast(ok ? 'Copied to clipboard' : 'Unable to copy automatically');
       }
 
@@ -3499,16 +3505,17 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a'); a.href = url; a.download = 'yardline-drive.png'; a.click();
           setTimeout(() => URL.revokeObjectURL(url), 5000);
-          copyTextToClipboard(text);
-          showToast('Image downloaded, caption copied');
-        } catch (_) {
+          const copied = await copyTextToClipboard(text);
+          showToast(copied ? 'Image downloaded, caption copied' : 'Image downloaded, caption copy failed');
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
           shareOrCopy(text, 'YARDLINE Box Score');
         }
       }
 
-      function copyGameLink() {
+      async function copyGameLink() {
         const gameUrl = window.location.href.startsWith('http') ? window.location.href.split('#')[0] : 'https://arich2day.github.io/yardline/';
-        const ok = copyTextToClipboard(gameUrl);
+        const ok = await copyTextToClipboard(gameUrl);
         showToast(ok ? 'Link copied' : 'Unable to copy automatically');
       }
 
