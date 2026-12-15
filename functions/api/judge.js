@@ -7,6 +7,38 @@ const TIERS = ['Incomplete', 'Common', 'Uncommon', 'Rare', 'Very Rare', 'Top Tie
 const DIFFICULTIES = new Set(['rookie', 'starter', 'probowl', 'allpro', 'hof']);
 const MODES = new Set(['standard', 'peewee']);
 
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function promptLetter(prompt) {
+  const m = String(prompt || '').match(/starting with (?:the letter )?"([A-Za-z])"/i);
+  return m ? m[1].toUpperCase() : null;
+}
+
+function filterExamples(prompt, items) {
+  const letter = promptLetter(prompt);
+  const seen = new Set();
+  const out = [];
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const text = String(item || '').trim();
+    if (!text) return;
+    const norm = normalizeText(text);
+    if (!norm || seen.has(norm)) return;
+    if (letter && !norm.startsWith(letter.toLowerCase())) return;
+    seen.add(norm);
+    out.push(text);
+  });
+  return out.slice(0, 2);
+}
+
+
 // Lightweight per-isolate guard. This is not distributed rate limiting.
 // Add a Cloudflare rate limiting rule on /api/* in the dashboard for
 // real cross-isolate protection.
@@ -63,7 +95,7 @@ export async function onRequestPost(context) {
     const systemPrompt =
       mode === 'peewee'
         ? 'You are a friendly kids trivia judge for Yardline Pee Wee Mode. Forgive spelling mistakes and kid phrasing. Return JSON only.'
-        : 'You are an encyclopedic football-themed trivia judge for Yardline. Strictly verify if the answer fits the prompt. Forgive minor typos. Assign tier from: Incomplete, Common, Uncommon, Rare, Very Rare, Top Tier. Return JSON only.';
+        : 'You are an encyclopedic football-themed trivia judge for Yardline. Strictly verify if the answer fits the prompt. Forgive minor typos. Assign tier from: Incomplete, Common, Uncommon, Rare, Very Rare, Top Tier. common_examples and rare_examples must themselves fit the prompt exactly, including any starting letter or category constraint. Return JSON only.';
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 7000);
@@ -81,7 +113,7 @@ export async function onRequestPost(context) {
               {
                 parts: [
                   {
-                    text: `Prompt: "${prompt}"\nAnswer: "${answer}"\nReturn JSON with valid (boolean), canonical_name (string), tier (Incomplete|Common|Uncommon|Rare|Very Rare|Top Tier), crowd_percent (string), commentary (1 short sentence), common_examples (2 strings), rare_examples (2 strings).`,
+                    text: `Prompt: "${prompt}"\nAnswer: "${answer}"\nReturn JSON with valid (boolean), canonical_name (string), tier (Incomplete|Common|Uncommon|Rare|Very Rare|Top Tier), crowd_percent (string), commentary (1 short sentence), common_examples (2 strings), rare_examples (2 strings). common_examples and rare_examples must themselves fit the prompt exactly, including any starting letter or category constraint.`,
                   },
                 ],
               },
@@ -131,8 +163,8 @@ export async function onRequestPost(context) {
       tier,
       crowd_percent: typeof parsed.crowd_percent === 'string' ? parsed.crowd_percent : '',
       commentary: typeof parsed.commentary === 'string' ? parsed.commentary : 'Spot measured on the field.',
-      common_examples: Array.isArray(parsed.common_examples) ? parsed.common_examples.slice(0, 2) : [],
-      rare_examples: Array.isArray(parsed.rare_examples) ? parsed.rare_examples.slice(0, 2) : [],
+      common_examples: filterExamples(prompt, parsed.common_examples),
+      rare_examples: filterExamples(prompt, parsed.rare_examples),
     });
   } catch (err) {
     if (err && err.name === 'AbortError') {
