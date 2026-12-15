@@ -1128,12 +1128,783 @@
           });
         });
 
+        const LETTER_EXAMPLES = {
+          "food": {
+            "A": {
+              "common": [
+                "Apple",
+                "Almond"
+              ],
+              "rare": [
+                "Ackee",
+                "Amaranth"
+              ]
+            },
+            "B": {
+              "common": [
+                "Banana",
+                "Burger"
+              ],
+              "rare": [
+                "Borscht",
+                "Breadfruit"
+              ]
+            },
+            "C": {
+              "common": [
+                "Cheese",
+                "Carrot"
+              ],
+              "rare": [
+                "Celeriac",
+                "Chanterelle"
+              ]
+            },
+            "D": {
+              "common": [
+                "Donut",
+                "Dumpling"
+              ],
+              "rare": [
+                "Durian",
+                "Daikon"
+              ]
+            },
+            "E": {
+              "common": [
+                "Egg",
+                "Eggplant"
+              ],
+              "rare": [
+                "Endive",
+                "Escargot"
+              ]
+            },
+            "F": {
+              "common": [
+                "Fries",
+                "Fig"
+              ],
+              "rare": [
+                "Fennel",
+                "Feijoa"
+              ]
+            },
+            "G": {
+              "common": [
+                "Grapes",
+                "Garlic"
+              ],
+              "rare": [
+                "Galangal",
+                "Gochujang"
+              ]
+            },
+            "H": {
+              "common": [
+                "Hamburger",
+                "Honey"
+              ],
+              "rare": [
+                "Halloumi",
+                "Hominy"
+              ]
+            },
+            "J": {
+              "common": [
+                "Jam",
+                "Jalapeno"
+              ],
+              "rare": [
+                "Jicama",
+                "Jujube"
+              ]
+            },
+            "K": {
+              "common": [
+                "Kiwi",
+                "Ketchup"
+              ],
+              "rare": [
+                "Kohlrabi",
+                "Kumquat"
+              ]
+            },
+            "L": {
+              "common": [
+                "Lemon",
+                "Lasagna"
+              ],
+              "rare": [
+                "Laverbread",
+                "Loquat"
+              ]
+            },
+            "M": {
+              "common": [
+                "Mango",
+                "Muffin"
+              ],
+              "rare": [
+                "Morel",
+                "Monkfish"
+              ]
+            },
+            "N": {
+              "common": [
+                "Noodles",
+                "Nachos"
+              ],
+              "rare": [
+                "Natto",
+                "Nopal"
+              ]
+            },
+            "O": {
+              "common": [
+                "Orange",
+                "Oatmeal"
+              ],
+              "rare": [
+                "Oxtail",
+                "Oca"
+              ]
+            },
+            "P": {
+              "common": [
+                "Pizza",
+                "Pasta"
+              ],
+              "rare": [
+                "Persimmon",
+                "Pomelo"
+              ]
+            },
+            "R": {
+              "common": [
+                "Rice",
+                "Raspberry"
+              ],
+              "rare": [
+                "Rutabaga",
+                "Rambutan"
+              ]
+            },
+            "S": {
+              "common": [
+                "Salad",
+                "Sandwich"
+              ],
+              "rare": [
+                "Salsify",
+                "Sea Buckthorn"
+              ]
+            },
+            "T": {
+              "common": [
+                "Taco",
+                "Tomato"
+              ],
+              "rare": [
+                "Tamarind",
+                "Taro"
+              ]
+            },
+            "W": {
+              "common": [
+                "Waffles",
+                "Watermelon"
+              ],
+              "rare": [
+                "Wakame",
+                "Winter Melon"
+              ]
+            }
+          },
+          "geo": {
+            "A": {
+              "common": [
+                "Argentina",
+                "Athens"
+              ],
+              "rare": [
+                "Andorra",
+                "Ashgabat"
+              ]
+            },
+            "B": {
+              "common": [
+                "Brazil",
+                "Berlin"
+              ],
+              "rare": [
+                "Bhutan",
+                "Bishkek"
+              ]
+            },
+            "C": {
+              "common": [
+                "Canada",
+                "Chicago"
+              ],
+              "rare": [
+                "Comoros",
+                "Chisinau"
+              ]
+            },
+            "D": {
+              "common": [
+                "Denmark",
+                "Denver"
+              ],
+              "rare": [
+                "Djibouti",
+                "Dushanbe"
+              ]
+            },
+            "E": {
+              "common": [
+                "Egypt",
+                "Edinburgh"
+              ],
+              "rare": [
+                "Eswatini",
+                "Elista"
+              ]
+            },
+            "F": {
+              "common": [
+                "France",
+                "Florence"
+              ],
+              "rare": [
+                "Fiji",
+                "Fukuoka"
+              ]
+            },
+            "G": {
+              "common": [
+                "Germany",
+                "Glasgow"
+              ],
+              "rare": [
+                "Grenada",
+                "Gaborone"
+              ]
+            },
+            "H": {
+              "common": [
+                "Hungary",
+                "Houston"
+              ],
+              "rare": [
+                "Harare",
+                "Honiara"
+              ]
+            },
+            "J": {
+              "common": [
+                "Japan",
+                "Jamaica"
+              ],
+              "rare": [
+                "Juba",
+                "Jaffna"
+              ]
+            },
+            "K": {
+              "common": [
+                "Kenya",
+                "Kyoto"
+              ],
+              "rare": [
+                "Kiribati",
+                "Kigali"
+              ]
+            },
+            "L": {
+              "common": [
+                "London",
+                "Lisbon"
+              ],
+              "rare": [
+                "Ljubljana",
+                "Lilongwe"
+              ]
+            },
+            "M": {
+              "common": [
+                "Mexico",
+                "Miami"
+              ],
+              "rare": [
+                "Mauritania",
+                "Mbabane"
+              ]
+            },
+            "N": {
+              "common": [
+                "Norway",
+                "Nashville"
+              ],
+              "rare": [
+                "Namibia",
+                "Nouakchott"
+              ]
+            },
+            "O": {
+              "common": [
+                "Oman",
+                "Orlando"
+              ],
+              "rare": [
+                "Ouagadougou",
+                "Oviedo"
+              ]
+            },
+            "P": {
+              "common": [
+                "Paris",
+                "Poland"
+              ],
+              "rare": [
+                "Paramaribo",
+                "Podgorica"
+              ]
+            },
+            "R": {
+              "common": [
+                "Rome",
+                "Romania"
+              ],
+              "rare": [
+                "Reykjavik",
+                "Roseau"
+              ]
+            },
+            "S": {
+              "common": [
+                "Spain",
+                "Seattle"
+              ],
+              "rare": [
+                "Suriname",
+                "Suva"
+              ]
+            },
+            "T": {
+              "common": [
+                "Tokyo",
+                "Toronto"
+              ],
+              "rare": [
+                "Togo",
+                "Thimphu"
+              ]
+            },
+            "W": {
+              "common": [
+                "Washington",
+                "Warsaw"
+              ],
+              "rare": [
+                "Wellington",
+                "Windhoek"
+              ]
+            }
+          },
+          "nature": {
+            "A": {
+              "common": [
+                "Alligator",
+                "Ant"
+              ],
+              "rare": [
+                "Axolotl",
+                "Aardvark"
+              ]
+            },
+            "B": {
+              "common": [
+                "Bear",
+                "Butterfly"
+              ],
+              "rare": [
+                "Binturong",
+                "Babirusa"
+              ]
+            },
+            "C": {
+              "common": [
+                "Cat",
+                "Cow"
+              ],
+              "rare": [
+                "Cuscus",
+                "Caracal"
+              ]
+            },
+            "D": {
+              "common": [
+                "Dog",
+                "Dolphin"
+              ],
+              "rare": [
+                "Dugong",
+                "Dhole"
+              ]
+            },
+            "E": {
+              "common": [
+                "Elephant",
+                "Eagle"
+              ],
+              "rare": [
+                "Echidna",
+                "Eland"
+              ]
+            },
+            "F": {
+              "common": [
+                "Frog",
+                "Fox"
+              ],
+              "rare": [
+                "Fossa",
+                "Fangtooth"
+              ]
+            },
+            "G": {
+              "common": [
+                "Giraffe",
+                "Goat"
+              ],
+              "rare": [
+                "Gerenuk",
+                "Glass Frog"
+              ]
+            },
+            "H": {
+              "common": [
+                "Horse",
+                "Hawk"
+              ],
+              "rare": [
+                "Hyrax",
+                "Hagfish"
+              ]
+            },
+            "J": {
+              "common": [
+                "Jaguar",
+                "Jellyfish"
+              ],
+              "rare": [
+                "Jerboa",
+                "Jabiru"
+              ]
+            },
+            "K": {
+              "common": [
+                "Kangaroo",
+                "Koala"
+              ],
+              "rare": [
+                "Kakapo",
+                "Kinkajou"
+              ]
+            },
+            "L": {
+              "common": [
+                "Lion",
+                "Leopard"
+              ],
+              "rare": [
+                "Lemming",
+                "Loris"
+              ]
+            },
+            "M": {
+              "common": [
+                "Monkey",
+                "Mouse"
+              ],
+              "rare": [
+                "Margay",
+                "Mantis Shrimp"
+              ]
+            },
+            "N": {
+              "common": [
+                "Newt",
+                "Narwhal"
+              ],
+              "rare": [
+                "Numbat",
+                "Nudibranch"
+              ]
+            },
+            "O": {
+              "common": [
+                "Owl",
+                "Otter"
+              ],
+              "rare": [
+                "Okapi",
+                "Olm"
+              ]
+            },
+            "P": {
+              "common": [
+                "Penguin",
+                "Pig"
+              ],
+              "rare": [
+                "Pangolin",
+                "Pika"
+              ]
+            },
+            "R": {
+              "common": [
+                "Rabbit",
+                "Raccoon"
+              ],
+              "rare": [
+                "Rhea",
+                "Ringtail"
+              ]
+            },
+            "S": {
+              "common": [
+                "Snake",
+                "Shark"
+              ],
+              "rare": [
+                "Saiga",
+                "Shoebill"
+              ]
+            },
+            "T": {
+              "common": [
+                "Tiger",
+                "Turtle"
+              ],
+              "rare": [
+                "Tarsier",
+                "Thorny Devil"
+              ]
+            },
+            "W": {
+              "common": [
+                "Wolf",
+                "Whale"
+              ],
+              "rare": [
+                "Weta",
+                "Woylie"
+              ]
+            }
+          },
+          "pop": {
+            "A": {
+              "common": [
+                "Avatar",
+                "Aladdin"
+              ],
+              "rare": [
+                "Amadeus",
+                "Anomalisa"
+              ]
+            },
+            "B": {
+              "common": [
+                "Batman",
+                "Barbie"
+              ],
+              "rare": [
+                "Brazil",
+                "Barry Lyndon"
+              ]
+            },
+            "C": {
+              "common": [
+                "Coco",
+                "Casablanca"
+              ],
+              "rare": [
+                "Chernobyl",
+                "Coherence"
+              ]
+            },
+            "D": {
+              "common": [
+                "Dune",
+                "Die Hard"
+              ],
+              "rare": [
+                "Dark",
+                "Drive My Car"
+              ]
+            },
+            "E": {
+              "common": [
+                "Elf",
+                "Encanto"
+              ],
+              "rare": [
+                "Eraserhead",
+                "Eighth Grade"
+              ]
+            },
+            "F": {
+              "common": [
+                "Frozen",
+                "Friends"
+              ],
+              "rare": [
+                "Funny Games",
+                "Fish Tank"
+              ]
+            },
+            "G": {
+              "common": [
+                "Gladiator",
+                "Grease"
+              ],
+              "rare": [
+                "Gomorrah",
+                "Good Time"
+              ]
+            },
+            "H": {
+              "common": [
+                "Harry Potter",
+                "Home Alone"
+              ],
+              "rare": [
+                "Harakiri",
+                "Hunt for the Wilderpeople"
+              ]
+            },
+            "J": {
+              "common": [
+                "Jaws",
+                "Jurassic Park"
+              ],
+              "rare": [
+                "Jeanne Dielman",
+                "Jiro Dreams of Sushi"
+              ]
+            },
+            "K": {
+              "common": [
+                "King Kong",
+                "Knives Out"
+              ],
+              "rare": [
+                "Kajillionaire",
+                "Koyaanisqatsi"
+              ]
+            },
+            "L": {
+              "common": [
+                "Luca",
+                "Lost"
+              ],
+              "rare": [
+                "Lars and the Real Girl",
+                "Leave No Trace"
+              ]
+            },
+            "M": {
+              "common": [
+                "Moana",
+                "Mad Max: Fury Road"
+              ],
+              "rare": [
+                "Mandy",
+                "Memories of Murder"
+              ]
+            },
+            "N": {
+              "common": [
+                "Night at the Museum",
+                "Napoleon Dynamite"
+              ],
+              "rare": [
+                "Nostalghia",
+                "News from Home"
+              ]
+            },
+            "O": {
+              "common": [
+                "Oppenheimer",
+                "Ozark"
+              ],
+              "rare": [
+                "Oldboy",
+                "Orlando"
+              ]
+            },
+            "P": {
+              "common": [
+                "Paddington",
+                "Parasite"
+              ],
+              "rare": [
+                "Portrait of a Lady on Fire",
+                "Perfect Blue"
+              ]
+            },
+            "R": {
+              "common": [
+                "Ratatouille",
+                "Rocky"
+              ],
+              "rare": [
+                "Rashomon",
+                "Raw"
+              ]
+            },
+            "S": {
+              "common": [
+                "Spider-Man",
+                "Shrek"
+              ],
+              "rare": [
+                "Stalker",
+                "Shoplifters"
+              ]
+            },
+            "T": {
+              "common": [
+                "Titanic",
+                "Toy Story"
+              ],
+              "rare": [
+                "Tar",
+                "Tampopo"
+              ]
+            },
+            "W": {
+              "common": [
+                "Wonder Woman",
+                "WALL-E"
+              ],
+              "rare": [
+                "Weekend",
+                "Winter Sleep"
+              ]
+            }
+          }
+        };
+
         const letters = 'ABCDEFGHJKLMNOPRSTW'.split('');
         const templates = [
-          { cat: 'geo', category: 'World & Geography', tpl: l => `Name a country or world city starting with "${l}"`, hint: 'Any sovereign nation or major city beginning with that letter.', common: ['London', 'Paris'], rare: ['Ljubljana', 'Paramaribo'] },
-          { cat: 'nature', category: 'Nature & Animals', tpl: l => `Name an animal starting with the letter "${l}"`, hint: 'Any mammal, bird, reptile, fish, or insect starting with that letter.', common: ['Lion', 'Tiger'], rare: ['Lemming', 'Pangolin'] },
-          { cat: 'food', category: 'Food & Drink', tpl: l => `Name a food, fruit, or dish starting with "${l}"`, hint: 'Any ingredient, dish, fruit, or dessert starting with that letter.', common: ['Apple', 'Pizza'], rare: ['Artichoke', 'Persimmon'] },
-          { cat: 'pop', category: 'Movies & Pop Culture', tpl: l => `Name a movie or TV show starting with "${l}"`, hint: 'Any released film or television series starting with that letter.', common: ['Avatar', 'Friends'], rare: ['Amadeus', 'Prisoners'] },
+          { cat: 'geo', category: 'World & Geography', tpl: l => `Name a country or world city starting with "${l}"`, hint: 'Any sovereign nation or major city beginning with that letter.' },
+          { cat: 'nature', category: 'Nature & Animals', tpl: l => `Name an animal starting with the letter "${l}"`, hint: 'Any mammal, bird, reptile, fish, or insect starting with that letter.' },
+          { cat: 'food', category: 'Food & Drink', tpl: l => `Name a food, fruit, or dish starting with "${l}"`, hint: 'Any ingredient, dish, fruit, or dessert starting with that letter.' },
+          { cat: 'pop', category: 'Movies & Pop Culture', tpl: l => `Name a movie or TV show starting with "${l}"`, hint: 'Any released film or television series starting with that letter.' },
         ];
 
         let seq = 1;
@@ -1146,8 +1917,9 @@
               mode: 'standard',
               prompt: t.tpl(letter),
               hint: t.hint,
-              common: t.common,
-              rare: t.rare,
+              letter,
+              common: LETTER_EXAMPLES[t.cat][letter].common,
+              rare: LETTER_EXAMPLES[t.cat][letter].rare,
               answers: null,
             });
           });
@@ -1184,6 +1956,34 @@
           .replace(/[^a-z0-9\s]/g, ' ')
           .replace(/\s+/g, ' ')
           .trim();
+      }
+
+      function promptLetter(promptObj) {
+        if (promptObj && promptObj.letter) return String(promptObj.letter).toUpperCase();
+        const m = String((promptObj && promptObj.prompt) || '').match(/starting with (?:the letter )?"([A-Za-z])"/i);
+        return m ? m[1].toUpperCase() : null;
+      }
+
+      function validExamplesForPrompt(promptObj, items) {
+        const letter = promptLetter(promptObj);
+        const seen = new Set();
+        const out = [];
+        (items || []).forEach(item => {
+          const text = String(item || '').trim();
+          if (!text) return;
+          const norm = normalizeAnswerText(text);
+          if (!norm || seen.has(norm)) return;
+          if (letter && !norm.startsWith(letter.toLowerCase())) return;
+          seen.add(norm);
+          out.push(text);
+        });
+        return out.slice(0, 2);
+      }
+
+      function examplesForResult(promptObj, items, fallbackLabel) {
+        const filtered = validExamplesForPrompt(promptObj, items);
+        if (filtered.length) return filtered;
+        return promptLetter(promptObj) ? [] : [fallbackLabel];
       }
 
       function levenshtein(a, b) {
@@ -1361,6 +2161,8 @@
         const cleaned = (rawAnswer || '').trim();
         const diff = DIFF_BY_ID[difficultyId] || DIFF_BY_ID.starter;
         const sackPenalty = !isPeeWee && diff.sack > 0 ? -diff.sack : 0;
+        const commonExamples = examplesForResult(promptObj, promptObj.common, 'Obvious pick');
+        const rareExamples = examplesForResult(promptObj, promptObj.rare, 'Deep cut');
 
         if (timedOut || !cleaned) {
           return {
@@ -1373,8 +2175,8 @@
             commentary: sackPenalty < 0
               ? `Play clock hit zero—defense broke through for a ${Math.abs(sackPenalty)}-yard sack.`
               : 'Play clock expired before the snap.',
-            common: promptObj.common || ['Obvious pick'],
-            rare: promptObj.rare || ['Deep cut'],
+            common: commonExamples,
+            rare: rareExamples,
           };
         }
 
@@ -1401,8 +2203,8 @@
             crowd: tierMeta.crowd,
             route: describeRoute(yards),
             commentary,
-            common: promptObj.common || ['Common pick'],
-            rare: promptObj.rare || ['Top Tier gem'],
+            common: commonExamples,
+            rare: rareExamples,
           };
         }
 
@@ -1432,6 +2234,8 @@
             const yards = tier === 'Incomplete'
               ? sackPenalty
               : computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
+            const apiCommon = validExamplesForPrompt(promptObj, parsed.common_examples);
+            const apiRare = validExamplesForPrompt(promptObj, parsed.rare_examples);
             return {
               valid: yards > 0,
               canonical: parsed.canonical_name || cleaned,
@@ -1440,8 +2244,8 @@
               crowd: parsed.crowd_percent || tierMeta.crowd,
               route: describeRoute(yards),
               commentary: parsed.commentary || 'Spot measured on the field.',
-              common: (parsed.common_examples || promptObj.common || []).slice(0, 2),
-              rare: (parsed.rare_examples || promptObj.rare || []).slice(0, 2),
+              common: apiCommon.length ? apiCommon : commonExamples,
+              rare: apiRare.length ? apiRare : rareExamples,
             };
           }
         } catch (_) {
@@ -1459,13 +2263,28 @@
             crowd: '0% (Incomplete)',
             route: describeRoute(sackPenalty),
             commentary: 'Pass fell incomplete—no valid answer recognized.',
-            common: promptObj.common || ['Obvious pick'],
-            rare: promptObj.rare || ['Deep cut'],
+            common: commonExamples,
+            rare: rareExamples,
           };
         }
 
-        const isCommonSample = (promptObj.common || []).some(c => normalizeAnswerText(c) === norm);
-        const isRareSample = (promptObj.rare || []).some(r => normalizeAnswerText(r) === norm);
+        const letter = promptLetter(promptObj);
+        if (letter && !norm.startsWith(letter.toLowerCase())) {
+          return {
+            valid: false,
+            canonical: cleaned,
+            tier: 'Incomplete',
+            yards: sackPenalty,
+            crowd: '0% (Wrong letter)',
+            route: describeRoute(sackPenalty),
+            commentary: `That starts with ${norm.charAt(0).toUpperCase()}, but this snap needed ${letter}.`,
+            common: commonExamples,
+            rare: rareExamples,
+          };
+        }
+
+        const isCommonSample = commonExamples.some(c => normalizeAnswerText(c) === norm);
+        const isRareSample = rareExamples.some(r => normalizeAnswerText(r) === norm);
         const tier = isRareSample ? 'Top Tier' : isCommonSample ? 'Common' : norm.length >= 10 ? 'Very Rare' : norm.length >= 6 ? 'Rare' : 'Uncommon';
         const tierMeta = TIERS[tier];
         const yards = computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
@@ -1478,8 +2297,8 @@
           crowd: tierMeta.crowd,
           route: describeRoute(yards),
           commentary: `Solid ${tier.toLowerCase()} completion downfield for +${yards} yards.`,
-          common: promptObj.common || ['Obvious pick'],
-          rare: promptObj.rare || ['Deep cut'],
+          common: commonExamples,
+          rare: rareExamples,
         };
       }
 
@@ -2403,7 +3222,9 @@
         // Common vs Top Tier example pills
         const renderExamples = (container, items, cls) => {
           container.innerHTML = '';
-          (items || []).slice(0, 2).forEach(txt => {
+          const visibleItems = (items || []).slice(0, 2);
+          container.parentElement.classList.toggle('hidden', visibleItems.length === 0);
+          visibleItems.forEach(txt => {
             const span = document.createElement('span');
             span.className = `px-2.5 py-1 rounded-lg text-xs font-semibold ${cls}`;
             span.textContent = txt;

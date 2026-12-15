@@ -243,6 +243,61 @@
       animation: pulseSubtle 1.2s ease-in-out infinite;
     }
 
+
+    /* Result animations: punchy on mobile, cooler on desktop */
+    @keyframes yardPop {
+      0% { transform: scale(0.7); }
+      55% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+    .anim-yards-pop { animation: yardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .anim-shake { animation: cardShake 0.45s ease; }
+    @keyframes flashRed {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      100% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+    }
+    .anim-flash-red { animation: flashRed 0.6s ease-out; }
+    @keyframes flashGold {
+      0% { box-shadow: 0 0 0 0 rgba(245, 183, 0, 0.55); }
+      100% { box-shadow: 0 0 0 22px rgba(245, 183, 0, 0); }
+    }
+    .anim-flash-gold { animation: flashGold 0.7s ease-out; }
+    @keyframes tdPop {
+      0% { transform: scale(0.6); }
+      60% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+    .anim-td-pop { animation: tdPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes confettiFall {
+      to { transform: translateY(440px) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute; top: -12px; width: 8px; height: 14px;
+      border-radius: 2px; opacity: 0.95; pointer-events: none;
+      animation: confettiFall 1.1s ease-in forwards;
+    }
+    .anim-turf-glow .turf-track { box-shadow: 0 0 24px rgba(34, 197, 94, 0.45); }
+    @keyframes ballArc {
+      0% { transform: translate(-50%, -50%); }
+      50% { transform: translate(-50%, -170%); }
+      100% { transform: translate(-50%, -50%); }
+    }
+    @media (min-width: 768px) {
+      .anim-ball-arc { animation: ballArc 0.7s ease; }
+      .anim-yards-pop { animation-duration: 0.6s; }
+      .anim-turf-glow .turf-track { box-shadow: 0 0 32px rgba(34, 197, 94, 0.6); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-yards-pop, .anim-shake, .anim-flash-red, .anim-flash-gold, .anim-td-pop, .anim-ball-arc, .confetti-piece { animation: none !important; }
+    }
+
     .ios-scroll {
       -webkit-overflow-scrolling: touch;
     }
@@ -331,6 +386,10 @@
         <span class="text-hairline">•</span>
         <button id="btnOpenStats" type="button" class="min-h-[44px] px-3 hover:text-white transition-colors">
           Stats
+        </button>
+        <span class="text-hairline">•</span>
+        <button id="btnOpenVault" type="button" class="min-h-[44px] px-3 hover:text-white transition-colors">
+          The Vault
         </button>
       </div>
     </section>
@@ -444,7 +503,8 @@
     <!-- =====================================================================
          SCREEN 3: RESULT (Air Yards, Turf Animation, Rarity & Examples)
     ====================================================================== -->
-    <section id="screenResult" class="hidden silo-card p-5 sm:p-7 flex flex-col view-enter">
+    <section id="screenResult" class="hidden silo-card relative overflow-hidden p-5 sm:p-7 flex flex-col view-enter">
+      <div id="resultConfetti" class="pointer-events-none absolute inset-0 overflow-hidden z-30 rounded-3xl"></div>
       <!-- Top Bar -->
       <div class="flex items-center justify-between text-xs font-semibold text-slate-400 tabular-nums">
         <span id="resultPlayCounter">Play 1 of 7</span>
@@ -554,6 +614,13 @@
         <div id="finalH2HResult" class="hidden mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slateelev border border-gold/40 text-xs font-bold text-gold"></div>
       </div>
 
+      <!-- Drive Log: Krillion-style chart of the game-winning drive -->
+      <div id="finalDriveLog" class="mt-5 rounded-2xl bg-obsidian/65 border border-hairline p-4">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400"><span>Drive Log</span><span>Further = Rarer</span></div>
+        <svg id="driveLogSvg" viewBox="0 0 440 220" class="w-full mt-2" role="img" aria-label="Drive log chart"></svg>
+        <div id="driveLogCaption" class="mt-1 text-xs text-slate-400 leading-relaxed"></div>
+      </div>
+
       <!-- Clean 7-Row Play-by-Play Breakdown -->
       <div id="finalBreakdownList" class="ios-scroll mt-5 divide-y divide-hairline rounded-2xl bg-obsidian/65 border border-hairline max-h-[260px] overflow-y-auto">
       </div>
@@ -640,6 +707,30 @@
     <!-- =====================================================================
          MINIMAL BOTTOM SHEET: STATS
     ====================================================================== -->
+    <div id="sheetVault" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="ios-scroll sheet-enter w-full max-w-[480px] bg-slatecard border-t sm:border border-hairline rounded-t-3xl sm:rounded-3xl p-6 max-h-[88dvh] overflow-y-auto">
+        <div class="w-10 h-1 rounded-full bg-hairline mx-auto mb-4 sm:hidden"></div>
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-lg font-bold text-white">The Vault</h2>
+          <button id="btnCloseVault" type="button" class="min-h-[36px] min-w-[36px] rounded-full bg-slateelev text-slate-400 hover:text-white flex items-center justify-center" aria-label="Close The Vault">✕</button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Every episode, same for everyone. An episode is a UTC date. Tap a date to recall its drive log and prompts.</p>
+        <div class="grid grid-cols-3 gap-2.5 tabular-nums mb-4">
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3 text-center"><div id="vaultEpisodesCount" class="text-xl font-extrabold text-white">0</div><div class="text-[11px] text-slate-400 mt-0.5">Played</div></div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3 text-center"><div id="vaultTDsCount" class="text-xl font-extrabold text-gold">0</div><div class="text-[11px] text-slate-400 mt-0.5">TDs</div></div>
+          <div class="rounded-2xl bg-obsidian border border-hairline p-3 text-center"><div id="vaultBestYds" class="text-xl font-extrabold text-turf">0</div><div class="text-[11px] text-slate-400 mt-0.5">Best yds</div></div>
+        </div>
+        <div id="vaultDetail" class="hidden rounded-2xl bg-obsidian/65 border border-hairline p-4 mb-4">
+          <div id="vaultDetailTitle" class="text-sm font-extrabold text-white"></div>
+          <svg id="vaultSvg" viewBox="0 0 440 220" class="w-full mt-2" role="img" aria-label="Episode drive log chart"></svg>
+          <div id="vaultDetailCaption" class="mt-1 text-xs text-slate-400 leading-relaxed"></div>
+          <div id="vaultPrompts" class="mt-3"></div>
+        </div>
+        <div id="vaultList" class="flex flex-col gap-2"></div>
+        <p class="mt-4 text-xs text-slate-500 text-center">Episodes are keyed by UTC date and saved on this device, database ready for shared logging later.</p>
+      </div>
+    </div>
+
     <div id="sheetStats" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div class="ios-scroll sheet-enter w-full max-w-[480px] bg-slatecard border-t sm:border border-hairline rounded-t-3xl sm:rounded-3xl p-6 max-h-[88dvh] overflow-y-auto">
         <div class="w-10 h-1 rounded-full bg-hairline mx-auto mb-4 sm:hidden"></div>
@@ -1037,12 +1128,783 @@
           });
         });
 
+        const LETTER_EXAMPLES = {
+          "food": {
+            "A": {
+              "common": [
+                "Apple",
+                "Almond"
+              ],
+              "rare": [
+                "Ackee",
+                "Amaranth"
+              ]
+            },
+            "B": {
+              "common": [
+                "Banana",
+                "Burger"
+              ],
+              "rare": [
+                "Borscht",
+                "Breadfruit"
+              ]
+            },
+            "C": {
+              "common": [
+                "Cheese",
+                "Carrot"
+              ],
+              "rare": [
+                "Celeriac",
+                "Chanterelle"
+              ]
+            },
+            "D": {
+              "common": [
+                "Donut",
+                "Dumpling"
+              ],
+              "rare": [
+                "Durian",
+                "Daikon"
+              ]
+            },
+            "E": {
+              "common": [
+                "Egg",
+                "Eggplant"
+              ],
+              "rare": [
+                "Endive",
+                "Escargot"
+              ]
+            },
+            "F": {
+              "common": [
+                "Fries",
+                "Fig"
+              ],
+              "rare": [
+                "Fennel",
+                "Feijoa"
+              ]
+            },
+            "G": {
+              "common": [
+                "Grapes",
+                "Garlic"
+              ],
+              "rare": [
+                "Galangal",
+                "Gochujang"
+              ]
+            },
+            "H": {
+              "common": [
+                "Hamburger",
+                "Honey"
+              ],
+              "rare": [
+                "Halloumi",
+                "Hominy"
+              ]
+            },
+            "J": {
+              "common": [
+                "Jam",
+                "Jalapeno"
+              ],
+              "rare": [
+                "Jicama",
+                "Jujube"
+              ]
+            },
+            "K": {
+              "common": [
+                "Kiwi",
+                "Ketchup"
+              ],
+              "rare": [
+                "Kohlrabi",
+                "Kumquat"
+              ]
+            },
+            "L": {
+              "common": [
+                "Lemon",
+                "Lasagna"
+              ],
+              "rare": [
+                "Laverbread",
+                "Loquat"
+              ]
+            },
+            "M": {
+              "common": [
+                "Mango",
+                "Muffin"
+              ],
+              "rare": [
+                "Morel",
+                "Monkfish"
+              ]
+            },
+            "N": {
+              "common": [
+                "Noodles",
+                "Nachos"
+              ],
+              "rare": [
+                "Natto",
+                "Nopal"
+              ]
+            },
+            "O": {
+              "common": [
+                "Orange",
+                "Oatmeal"
+              ],
+              "rare": [
+                "Oxtail",
+                "Oca"
+              ]
+            },
+            "P": {
+              "common": [
+                "Pizza",
+                "Pasta"
+              ],
+              "rare": [
+                "Persimmon",
+                "Pomelo"
+              ]
+            },
+            "R": {
+              "common": [
+                "Rice",
+                "Raspberry"
+              ],
+              "rare": [
+                "Rutabaga",
+                "Rambutan"
+              ]
+            },
+            "S": {
+              "common": [
+                "Salad",
+                "Sandwich"
+              ],
+              "rare": [
+                "Salsify",
+                "Sea Buckthorn"
+              ]
+            },
+            "T": {
+              "common": [
+                "Taco",
+                "Tomato"
+              ],
+              "rare": [
+                "Tamarind",
+                "Taro"
+              ]
+            },
+            "W": {
+              "common": [
+                "Waffles",
+                "Watermelon"
+              ],
+              "rare": [
+                "Wakame",
+                "Winter Melon"
+              ]
+            }
+          },
+          "geo": {
+            "A": {
+              "common": [
+                "Argentina",
+                "Athens"
+              ],
+              "rare": [
+                "Andorra",
+                "Ashgabat"
+              ]
+            },
+            "B": {
+              "common": [
+                "Brazil",
+                "Berlin"
+              ],
+              "rare": [
+                "Bhutan",
+                "Bishkek"
+              ]
+            },
+            "C": {
+              "common": [
+                "Canada",
+                "Chicago"
+              ],
+              "rare": [
+                "Comoros",
+                "Chisinau"
+              ]
+            },
+            "D": {
+              "common": [
+                "Denmark",
+                "Denver"
+              ],
+              "rare": [
+                "Djibouti",
+                "Dushanbe"
+              ]
+            },
+            "E": {
+              "common": [
+                "Egypt",
+                "Edinburgh"
+              ],
+              "rare": [
+                "Eswatini",
+                "Elista"
+              ]
+            },
+            "F": {
+              "common": [
+                "France",
+                "Florence"
+              ],
+              "rare": [
+                "Fiji",
+                "Fukuoka"
+              ]
+            },
+            "G": {
+              "common": [
+                "Germany",
+                "Glasgow"
+              ],
+              "rare": [
+                "Grenada",
+                "Gaborone"
+              ]
+            },
+            "H": {
+              "common": [
+                "Hungary",
+                "Houston"
+              ],
+              "rare": [
+                "Harare",
+                "Honiara"
+              ]
+            },
+            "J": {
+              "common": [
+                "Japan",
+                "Jamaica"
+              ],
+              "rare": [
+                "Juba",
+                "Jaffna"
+              ]
+            },
+            "K": {
+              "common": [
+                "Kenya",
+                "Kyoto"
+              ],
+              "rare": [
+                "Kiribati",
+                "Kigali"
+              ]
+            },
+            "L": {
+              "common": [
+                "London",
+                "Lisbon"
+              ],
+              "rare": [
+                "Ljubljana",
+                "Lilongwe"
+              ]
+            },
+            "M": {
+              "common": [
+                "Mexico",
+                "Miami"
+              ],
+              "rare": [
+                "Mauritania",
+                "Mbabane"
+              ]
+            },
+            "N": {
+              "common": [
+                "Norway",
+                "Nashville"
+              ],
+              "rare": [
+                "Namibia",
+                "Nouakchott"
+              ]
+            },
+            "O": {
+              "common": [
+                "Oman",
+                "Orlando"
+              ],
+              "rare": [
+                "Ouagadougou",
+                "Oviedo"
+              ]
+            },
+            "P": {
+              "common": [
+                "Paris",
+                "Poland"
+              ],
+              "rare": [
+                "Paramaribo",
+                "Podgorica"
+              ]
+            },
+            "R": {
+              "common": [
+                "Rome",
+                "Romania"
+              ],
+              "rare": [
+                "Reykjavik",
+                "Roseau"
+              ]
+            },
+            "S": {
+              "common": [
+                "Spain",
+                "Seattle"
+              ],
+              "rare": [
+                "Suriname",
+                "Suva"
+              ]
+            },
+            "T": {
+              "common": [
+                "Tokyo",
+                "Toronto"
+              ],
+              "rare": [
+                "Togo",
+                "Thimphu"
+              ]
+            },
+            "W": {
+              "common": [
+                "Washington",
+                "Warsaw"
+              ],
+              "rare": [
+                "Wellington",
+                "Windhoek"
+              ]
+            }
+          },
+          "nature": {
+            "A": {
+              "common": [
+                "Alligator",
+                "Ant"
+              ],
+              "rare": [
+                "Axolotl",
+                "Aardvark"
+              ]
+            },
+            "B": {
+              "common": [
+                "Bear",
+                "Butterfly"
+              ],
+              "rare": [
+                "Binturong",
+                "Babirusa"
+              ]
+            },
+            "C": {
+              "common": [
+                "Cat",
+                "Cow"
+              ],
+              "rare": [
+                "Cuscus",
+                "Caracal"
+              ]
+            },
+            "D": {
+              "common": [
+                "Dog",
+                "Dolphin"
+              ],
+              "rare": [
+                "Dugong",
+                "Dhole"
+              ]
+            },
+            "E": {
+              "common": [
+                "Elephant",
+                "Eagle"
+              ],
+              "rare": [
+                "Echidna",
+                "Eland"
+              ]
+            },
+            "F": {
+              "common": [
+                "Frog",
+                "Fox"
+              ],
+              "rare": [
+                "Fossa",
+                "Fangtooth"
+              ]
+            },
+            "G": {
+              "common": [
+                "Giraffe",
+                "Goat"
+              ],
+              "rare": [
+                "Gerenuk",
+                "Glass Frog"
+              ]
+            },
+            "H": {
+              "common": [
+                "Horse",
+                "Hawk"
+              ],
+              "rare": [
+                "Hyrax",
+                "Hagfish"
+              ]
+            },
+            "J": {
+              "common": [
+                "Jaguar",
+                "Jellyfish"
+              ],
+              "rare": [
+                "Jerboa",
+                "Jabiru"
+              ]
+            },
+            "K": {
+              "common": [
+                "Kangaroo",
+                "Koala"
+              ],
+              "rare": [
+                "Kakapo",
+                "Kinkajou"
+              ]
+            },
+            "L": {
+              "common": [
+                "Lion",
+                "Leopard"
+              ],
+              "rare": [
+                "Lemming",
+                "Loris"
+              ]
+            },
+            "M": {
+              "common": [
+                "Monkey",
+                "Mouse"
+              ],
+              "rare": [
+                "Margay",
+                "Mantis Shrimp"
+              ]
+            },
+            "N": {
+              "common": [
+                "Newt",
+                "Narwhal"
+              ],
+              "rare": [
+                "Numbat",
+                "Nudibranch"
+              ]
+            },
+            "O": {
+              "common": [
+                "Owl",
+                "Otter"
+              ],
+              "rare": [
+                "Okapi",
+                "Olm"
+              ]
+            },
+            "P": {
+              "common": [
+                "Penguin",
+                "Pig"
+              ],
+              "rare": [
+                "Pangolin",
+                "Pika"
+              ]
+            },
+            "R": {
+              "common": [
+                "Rabbit",
+                "Raccoon"
+              ],
+              "rare": [
+                "Rhea",
+                "Ringtail"
+              ]
+            },
+            "S": {
+              "common": [
+                "Snake",
+                "Shark"
+              ],
+              "rare": [
+                "Saiga",
+                "Shoebill"
+              ]
+            },
+            "T": {
+              "common": [
+                "Tiger",
+                "Turtle"
+              ],
+              "rare": [
+                "Tarsier",
+                "Thorny Devil"
+              ]
+            },
+            "W": {
+              "common": [
+                "Wolf",
+                "Whale"
+              ],
+              "rare": [
+                "Weta",
+                "Woylie"
+              ]
+            }
+          },
+          "pop": {
+            "A": {
+              "common": [
+                "Avatar",
+                "Aladdin"
+              ],
+              "rare": [
+                "Amadeus",
+                "Anomalisa"
+              ]
+            },
+            "B": {
+              "common": [
+                "Batman",
+                "Barbie"
+              ],
+              "rare": [
+                "Brazil",
+                "Barry Lyndon"
+              ]
+            },
+            "C": {
+              "common": [
+                "Coco",
+                "Casablanca"
+              ],
+              "rare": [
+                "Chernobyl",
+                "Coherence"
+              ]
+            },
+            "D": {
+              "common": [
+                "Dune",
+                "Die Hard"
+              ],
+              "rare": [
+                "Dark",
+                "Drive My Car"
+              ]
+            },
+            "E": {
+              "common": [
+                "Elf",
+                "Encanto"
+              ],
+              "rare": [
+                "Eraserhead",
+                "Eighth Grade"
+              ]
+            },
+            "F": {
+              "common": [
+                "Frozen",
+                "Friends"
+              ],
+              "rare": [
+                "Funny Games",
+                "Fish Tank"
+              ]
+            },
+            "G": {
+              "common": [
+                "Gladiator",
+                "Grease"
+              ],
+              "rare": [
+                "Gomorrah",
+                "Good Time"
+              ]
+            },
+            "H": {
+              "common": [
+                "Harry Potter",
+                "Home Alone"
+              ],
+              "rare": [
+                "Harakiri",
+                "Hunt for the Wilderpeople"
+              ]
+            },
+            "J": {
+              "common": [
+                "Jaws",
+                "Jurassic Park"
+              ],
+              "rare": [
+                "Jeanne Dielman",
+                "Jiro Dreams of Sushi"
+              ]
+            },
+            "K": {
+              "common": [
+                "King Kong",
+                "Knives Out"
+              ],
+              "rare": [
+                "Kajillionaire",
+                "Koyaanisqatsi"
+              ]
+            },
+            "L": {
+              "common": [
+                "Luca",
+                "Lost"
+              ],
+              "rare": [
+                "Lars and the Real Girl",
+                "Leave No Trace"
+              ]
+            },
+            "M": {
+              "common": [
+                "Moana",
+                "Mad Max: Fury Road"
+              ],
+              "rare": [
+                "Mandy",
+                "Memories of Murder"
+              ]
+            },
+            "N": {
+              "common": [
+                "Night at the Museum",
+                "Napoleon Dynamite"
+              ],
+              "rare": [
+                "Nostalghia",
+                "News from Home"
+              ]
+            },
+            "O": {
+              "common": [
+                "Oppenheimer",
+                "Ozark"
+              ],
+              "rare": [
+                "Oldboy",
+                "Orlando"
+              ]
+            },
+            "P": {
+              "common": [
+                "Paddington",
+                "Parasite"
+              ],
+              "rare": [
+                "Portrait of a Lady on Fire",
+                "Perfect Blue"
+              ]
+            },
+            "R": {
+              "common": [
+                "Ratatouille",
+                "Rocky"
+              ],
+              "rare": [
+                "Rashomon",
+                "Raw"
+              ]
+            },
+            "S": {
+              "common": [
+                "Spider-Man",
+                "Shrek"
+              ],
+              "rare": [
+                "Stalker",
+                "Shoplifters"
+              ]
+            },
+            "T": {
+              "common": [
+                "Titanic",
+                "Toy Story"
+              ],
+              "rare": [
+                "Tar",
+                "Tampopo"
+              ]
+            },
+            "W": {
+              "common": [
+                "Wonder Woman",
+                "WALL-E"
+              ],
+              "rare": [
+                "Weekend",
+                "Winter Sleep"
+              ]
+            }
+          }
+        };
+
         const letters = 'ABCDEFGHJKLMNOPRSTW'.split('');
         const templates = [
-          { cat: 'geo', category: 'World & Geography', tpl: l => `Name a country or world city starting with "${l}"`, hint: 'Any sovereign nation or major city beginning with that letter.', common: ['London', 'Paris'], rare: ['Ljubljana', 'Paramaribo'] },
-          { cat: 'nature', category: 'Nature & Animals', tpl: l => `Name an animal starting with the letter "${l}"`, hint: 'Any mammal, bird, reptile, fish, or insect starting with that letter.', common: ['Lion', 'Tiger'], rare: ['Lemming', 'Pangolin'] },
-          { cat: 'food', category: 'Food & Drink', tpl: l => `Name a food, fruit, or dish starting with "${l}"`, hint: 'Any ingredient, dish, fruit, or dessert starting with that letter.', common: ['Apple', 'Pizza'], rare: ['Artichoke', 'Persimmon'] },
-          { cat: 'pop', category: 'Movies & Pop Culture', tpl: l => `Name a movie or TV show starting with "${l}"`, hint: 'Any released film or television series starting with that letter.', common: ['Avatar', 'Friends'], rare: ['Amadeus', 'Prisoners'] },
+          { cat: 'geo', category: 'World & Geography', tpl: l => `Name a country or world city starting with "${l}"`, hint: 'Any sovereign nation or major city beginning with that letter.' },
+          { cat: 'nature', category: 'Nature & Animals', tpl: l => `Name an animal starting with the letter "${l}"`, hint: 'Any mammal, bird, reptile, fish, or insect starting with that letter.' },
+          { cat: 'food', category: 'Food & Drink', tpl: l => `Name a food, fruit, or dish starting with "${l}"`, hint: 'Any ingredient, dish, fruit, or dessert starting with that letter.' },
+          { cat: 'pop', category: 'Movies & Pop Culture', tpl: l => `Name a movie or TV show starting with "${l}"`, hint: 'Any released film or television series starting with that letter.' },
         ];
 
         let seq = 1;
@@ -1055,8 +1917,9 @@
               mode: 'standard',
               prompt: t.tpl(letter),
               hint: t.hint,
-              common: t.common,
-              rare: t.rare,
+              letter,
+              common: LETTER_EXAMPLES[t.cat][letter].common,
+              rare: LETTER_EXAMPLES[t.cat][letter].rare,
               answers: null,
             });
           });
@@ -1093,6 +1956,34 @@
           .replace(/[^a-z0-9\s]/g, ' ')
           .replace(/\s+/g, ' ')
           .trim();
+      }
+
+      function promptLetter(promptObj) {
+        if (promptObj && promptObj.letter) return String(promptObj.letter).toUpperCase();
+        const m = String((promptObj && promptObj.prompt) || '').match(/starting with (?:the letter )?"([A-Za-z])"/i);
+        return m ? m[1].toUpperCase() : null;
+      }
+
+      function validExamplesForPrompt(promptObj, items) {
+        const letter = promptLetter(promptObj);
+        const seen = new Set();
+        const out = [];
+        (items || []).forEach(item => {
+          const text = String(item || '').trim();
+          if (!text) return;
+          const norm = normalizeAnswerText(text);
+          if (!norm || seen.has(norm)) return;
+          if (letter && !norm.startsWith(letter.toLowerCase())) return;
+          seen.add(norm);
+          out.push(text);
+        });
+        return out.slice(0, 2);
+      }
+
+      function examplesForResult(promptObj, items, fallbackLabel) {
+        const filtered = validExamplesForPrompt(promptObj, items);
+        if (filtered.length) return filtered;
+        return promptLetter(promptObj) ? [] : [fallbackLabel];
       }
 
       function levenshtein(a, b) {
@@ -1270,6 +2161,8 @@
         const cleaned = (rawAnswer || '').trim();
         const diff = DIFF_BY_ID[difficultyId] || DIFF_BY_ID.starter;
         const sackPenalty = !isPeeWee && diff.sack > 0 ? -diff.sack : 0;
+        const commonExamples = examplesForResult(promptObj, promptObj.common, 'Obvious pick');
+        const rareExamples = examplesForResult(promptObj, promptObj.rare, 'Deep cut');
 
         if (timedOut || !cleaned) {
           return {
@@ -1282,8 +2175,8 @@
             commentary: sackPenalty < 0
               ? `Play clock hit zero—defense broke through for a ${Math.abs(sackPenalty)}-yard sack.`
               : 'Play clock expired before the snap.',
-            common: promptObj.common || ['Obvious pick'],
-            rare: promptObj.rare || ['Deep cut'],
+            common: commonExamples,
+            rare: rareExamples,
           };
         }
 
@@ -1310,8 +2203,8 @@
             crowd: tierMeta.crowd,
             route: describeRoute(yards),
             commentary,
-            common: promptObj.common || ['Common pick'],
-            rare: promptObj.rare || ['Top Tier gem'],
+            common: commonExamples,
+            rare: rareExamples,
           };
         }
 
@@ -1341,6 +2234,8 @@
             const yards = tier === 'Incomplete'
               ? sackPenalty
               : computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
+            const apiCommon = validExamplesForPrompt(promptObj, parsed.common_examples);
+            const apiRare = validExamplesForPrompt(promptObj, parsed.rare_examples);
             return {
               valid: yards > 0,
               canonical: parsed.canonical_name || cleaned,
@@ -1349,8 +2244,8 @@
               crowd: parsed.crowd_percent || tierMeta.crowd,
               route: describeRoute(yards),
               commentary: parsed.commentary || 'Spot measured on the field.',
-              common: (parsed.common_examples || promptObj.common || []).slice(0, 2),
-              rare: (parsed.rare_examples || promptObj.rare || []).slice(0, 2),
+              common: apiCommon.length ? apiCommon : commonExamples,
+              rare: apiRare.length ? apiRare : rareExamples,
             };
           }
         } catch (_) {
@@ -1368,13 +2263,28 @@
             crowd: '0% (Incomplete)',
             route: describeRoute(sackPenalty),
             commentary: 'Pass fell incomplete—no valid answer recognized.',
-            common: promptObj.common || ['Obvious pick'],
-            rare: promptObj.rare || ['Deep cut'],
+            common: commonExamples,
+            rare: rareExamples,
           };
         }
 
-        const isCommonSample = (promptObj.common || []).some(c => normalizeAnswerText(c) === norm);
-        const isRareSample = (promptObj.rare || []).some(r => normalizeAnswerText(r) === norm);
+        const letter = promptLetter(promptObj);
+        if (letter && !norm.startsWith(letter.toLowerCase())) {
+          return {
+            valid: false,
+            canonical: cleaned,
+            tier: 'Incomplete',
+            yards: sackPenalty,
+            crowd: '0% (Wrong letter)',
+            route: describeRoute(sackPenalty),
+            commentary: `That starts with ${norm.charAt(0).toUpperCase()}, but this snap needed ${letter}.`,
+            common: commonExamples,
+            rare: rareExamples,
+          };
+        }
+
+        const isCommonSample = commonExamples.some(c => normalizeAnswerText(c) === norm);
+        const isRareSample = rareExamples.some(r => normalizeAnswerText(r) === norm);
         const tier = isRareSample ? 'Top Tier' : isCommonSample ? 'Common' : norm.length >= 10 ? 'Very Rare' : norm.length >= 6 ? 'Rare' : 'Uncommon';
         const tierMeta = TIERS[tier];
         const yards = computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
@@ -1387,8 +2297,8 @@
           crowd: tierMeta.crowd,
           route: describeRoute(yards),
           commentary: `Solid ${tier.toLowerCase()} completion downfield for +${yards} yards.`,
-          common: promptObj.common || ['Obvious pick'],
-          rare: promptObj.rare || ['Deep cut'],
+          common: commonExamples,
+          rare: rareExamples,
         };
       }
 
@@ -1704,6 +2614,7 @@
         btnPlayPractice: byId('btnPlayPractice'),
         btnOpenSettings: byId('btnOpenSettings'),
         btnOpenStats: byId('btnOpenStats'),
+        btnOpenVault: byId('btnOpenVault'),
         // Play
         btnQuitPlay: byId('btnQuitPlay'),
         playTopStatus: byId('playTopStatus'),
@@ -1752,6 +2663,9 @@
         finalStreakPill: byId('finalStreakPill'),
         finalH2HResult: byId('finalH2HResult'),
         finalBreakdownList: byId('finalBreakdownList'),
+        finalDriveLog: byId('finalDriveLog'),
+        driveLogSvg: byId('driveLogSvg'),
+        driveLogCaption: byId('driveLogCaption'),
         btnShareFinal: byId('btnShareFinal'),
         btnDoneFinal: byId('btnDoneFinal'),
         btnChallengeFriend: byId('btnChallengeFriend'),
@@ -1764,6 +2678,17 @@
         toggleSound: byId('toggleSound'),
         inputPlayerName: byId('inputPlayerName'),
         sheetStats: byId('sheetStats'),
+        sheetVault: byId('sheetVault'),
+        btnCloseVault: byId('btnCloseVault'),
+        vaultList: byId('vaultList'),
+        vaultDetail: byId('vaultDetail'),
+        vaultDetailTitle: byId('vaultDetailTitle'),
+        vaultSvg: byId('vaultSvg'),
+        vaultDetailCaption: byId('vaultDetailCaption'),
+        vaultPrompts: byId('vaultPrompts'),
+        vaultEpisodesCount: byId('vaultEpisodesCount'),
+        vaultTDsCount: byId('vaultTDsCount'),
+        vaultBestYds: byId('vaultBestYds'),
         btnCloseStats: byId('btnCloseStats'),
         statPlayed: byId('statPlayed'),
         statWinPct: byId('statWinPct'),
@@ -1837,11 +2762,16 @@
         });
       }
 
+      function fmtYds(v) {
+        const n = Math.round(Number(v) * 10) / 10;
+        return Number.isInteger(n) ? String(n) : n.toFixed(1);
+      }
       function formatYardLine(yard) {
-        if (yard >= 100) return 'Touchdown!';
-        if (yard === 50) return 'Midfield (50)';
-        if (yard < 50) return `Own ${yard} yd line`;
-        return `Opp ${100 - yard} yd line`;
+        const y = Math.round(yard);
+        if (y >= 100) return 'Touchdown!';
+        if (y === 50) return 'Midfield (50)';
+        if (y < 50) return `Own ${y} yd line`;
+        return `Opp ${100 - y} yd line`;
       }
 
       function clearPlayTimer() {
@@ -2012,7 +2942,7 @@
         const promptObj = getCurrentPrompt();
         showScreen('play');
 
-        el.playTopStatus.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax} · ${state.totalYardsGained} yds`;
+        el.playTopStatus.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax} · ${fmtYds(state.totalYardsGained)} yds`;
         el.playFieldPosLabel.textContent = formatYardLine(state.fieldYardLine);
         el.playTDCountLabel.textContent = `${state.touchdownsBanked} TD${state.touchdownsBanked === 1 ? '' : 's'}`;
 
@@ -2050,6 +2980,8 @@
         // Optional Play Clock
         const diff = DIFF_BY_ID[state.difficulty] || DIFF_BY_ID.starter;
         const clockLimit = state.isPeeWee ? 0 : diff.clock;
+        state.playStartTime = Date.now();
+        state.playClockLimit = clockLimit;
 
         if (clockLimit <= 0) {
           el.playTimerPill.textContent = '∞';
@@ -2089,14 +3021,28 @@
 
         const promptObj = getCurrentPrompt();
         const prevYardLine = state.fieldYardLine;
+        const answerSeconds = timedOut
+          ? (state.playClockLimit || 0)
+          : Math.max(0, (Date.now() - (state.playStartTime || Date.now())) / 1000);
         const result = await evaluatePlay(promptObj, rawAnswer, timedOut, state.difficulty, state.isPeeWee);
 
-        const nextRawYardLine = prevYardLine + result.yards;
+        // Speed bonus, up to +10 percent: fast answers earn more, slow answers earn the base yards.
+        // Clocked tiers use time left on the clock; no-clock tiers use a 10 second soft cap.
+        let playYards = result.yards;
+        let speedBonus = 0;
+        if (result.yards > 0 && result.yards < 99) {
+          const limit = (state.playClockLimit || 0) > 0 ? state.playClockLimit : 10;
+          const fractionLeft = Math.max(0, Math.min(1, (limit - answerSeconds) / limit));
+          speedBonus = Math.round(result.yards * 0.10 * fractionLeft * 10) / 10;
+          playYards = Math.round((result.yards + speedBonus) * 10) / 10;
+        }
+
+        const nextRawYardLine = prevYardLine + playYards;
         const scoredTD = nextRawYardLine >= 100;
         const clampedNextYardLine = scoredTD ? 100 : Math.max(1, nextRawYardLine);
 
         state.fieldYardLine = clampedNextYardLine;
-        state.totalYardsGained += Math.max(0, result.yards);
+        state.totalYardsGained = Math.round((state.totalYardsGained + Math.max(0, playYards)) * 10) / 10;
         state.scoredTDOnLastSnap = scoredTD;
 
         if (scoredTD) {
@@ -2113,7 +3059,10 @@
           userAnswer: timedOut ? '(Clock Expired)' : (rawAnswer || '').trim(),
           canonical: result.canonical,
           tier: result.tier,
-          yards: result.yards,
+          yards: playYards,
+          baseYards: result.yards,
+          speedBonus,
+          answerSeconds: Math.round(answerSeconds * 10) / 10,
           crowd: result.crowd,
           route: result.route,
           commentary: result.commentary,
@@ -2131,12 +3080,68 @@
         renderResultScreen(record);
       }
 
+
+      function burstConfetti(count, colors) {
+        const box = document.getElementById('resultConfetti');
+        if (!box) return;
+        box.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const piece = document.createElement('div');
+          piece.className = 'confetti-piece';
+          piece.style.left = Math.floor(Math.random() * 96) + '%';
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDelay = (Math.random() * 0.25) + 's';
+          piece.style.animationDuration = (0.9 + Math.random() * 0.5) + 's';
+          piece.style.transform = 'rotate(' + Math.floor(Math.random() * 360) + 'deg)';
+          box.appendChild(piece);
+        }
+        setTimeout(() => { box.innerHTML = ''; }, 1600);
+      }
+      function countUpYards(el, target, durationMs) {
+        const start = performance.now();
+        const from = 0;
+        function tick(now) {
+          const t = Math.min(1, (now - start) / durationMs);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const rawVal = from + (target - from) * eased;
+          const val = Math.round(rawVal * 10) / 10;
+          const shown = Number.isInteger(val) ? String(val) : val.toFixed(1);
+          el.textContent = val > 0 ? '+' + shown + ' YDS' : val < 0 ? shown + ' YDS' : '0 YDS';
+          if (t < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
       function renderResultScreen(rec) {
         showScreen('result');
         Sound.result(rec.yards, rec.scoredTD);
+        // Punchy on mobile, cooler on desktop
+        const isDesktopResult = window.matchMedia('(min-width: 768px)').matches;
+        const resultScreen = document.getElementById('screenResult');
+        const resultIsGain = rec.yards > 0;
+        const resultIsSack = rec.yards < 0;
+        if (resultScreen) {
+          resultScreen.classList.remove('anim-shake', 'anim-flash-red', 'anim-flash-gold', 'anim-turf-glow');
+          void resultScreen.offsetWidth;
+          if (resultIsSack || !resultIsGain) {
+            resultScreen.classList.add('anim-shake', 'anim-flash-red');
+          } else if (rec.scoredTD) {
+            resultScreen.classList.add('anim-flash-gold', 'anim-turf-glow');
+          } else {
+            resultScreen.classList.add('anim-turf-glow');
+          }
+          if (isDesktopResult && resultIsGain) {
+            const ball = document.getElementById('resultBallMarker');
+            if (ball) { ball.classList.remove('anim-ball-arc'); void ball.offsetWidth; ball.classList.add('anim-ball-arc'); }
+          }
+          if (resultIsGain) {
+            const golds = ['#F5B700', '#22C55E', '#F8FAFC'];
+            burstConfetti(rec.scoredTD ? (isDesktopResult ? 60 : 24) : (isDesktopResult ? 36 : 18), golds);
+          }
+        }
 
         el.resultPlayCounter.textContent = `Play ${state.drivePlayNum} of ${state.drivePlaysMax}`;
-        el.resultTotalYds.textContent = `Total: ${state.totalYardsGained} yds`;
+        el.resultTotalYds.textContent = `Total: ${fmtYds(state.totalYardsGained)} yds`;
 
         // Animate horizontal pass tracer & ball
         const startPct = Math.min(96, Math.max(2, rec.prevYardLine));
@@ -2193,12 +3198,19 @@
         // Hero Yardage & TD Callout
         el.resultTDBadge.classList.toggle('hidden', !rec.scoredTD);
         el.resultTDBadge.textContent = state.touchdownsBanked > 1 ? `TOUCHDOWN #${state.touchdownsBanked}!` : 'TOUCHDOWN!';
+        el.resultTDBadge.classList.remove('anim-td-pop');
+        void el.resultTDBadge.offsetWidth;
+        if (rec.scoredTD) el.resultTDBadge.classList.add('anim-td-pop');
 
         el.resultYardsBig.textContent = rec.yards > 0 ? `+${rec.yards} YDS` : rec.yards < 0 ? `${rec.yards} YDS` : '0 YDS';
         el.resultYardsBig.className = `font-display text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums ${
           rec.scoredTD ? 'text-gold' : isGain ? 'text-turf' : 'text-flag'
         }`;
-        el.resultRouteRarity.textContent = `${rec.route} · ${rec.crowd}`;
+        el.resultYardsBig.classList.remove('anim-yards-pop');
+        void el.resultYardsBig.offsetWidth;
+        el.resultYardsBig.classList.add('anim-yards-pop');
+        countUpYards(el.resultYardsBig, rec.yards, isDesktopResult ? 700 : 450);
+        el.resultRouteRarity.textContent = `${rec.route} · ${rec.crowd}` + (rec.speedBonus > 0 ? ` · +${fmtYds(rec.speedBonus)} yds speed (${fmtYds(rec.answerSeconds)}s)` : '');
 
         // Answer, Tier Badge & Commentary
         const tierStyle = (TIERS[rec.tier] || TIERS.Incomplete).badge;
@@ -2210,7 +3222,9 @@
         // Common vs Top Tier example pills
         const renderExamples = (container, items, cls) => {
           container.innerHTML = '';
-          (items || []).slice(0, 2).forEach(txt => {
+          const visibleItems = (items || []).slice(0, 2);
+          container.parentElement.classList.toggle('hidden', visibleItems.length === 0);
+          visibleItems.forEach(txt => {
             const span = document.createElement('span');
             span.className = `px-2.5 py-1 rounded-lg text-xs font-semibold ${cls}`;
             span.textContent = txt;
@@ -2239,6 +3253,241 @@
         state.drivePlaysMax = BONUS_PLAYS_LIMIT;
         Sound.snap();
         presentNextSnap();
+      }
+
+
+      function driveLogPoints() {
+        const pts = [];
+        state.playHistory.forEach((rec, i) => {
+          const color = rec.scoredTD ? '#F5B700' : rec.yards >= 70 ? '#22C55E' : rec.yards >= 40 ? '#3B82F6' : rec.yards > 0 ? '#E2E8F0' : '#EF4444';
+          pts.push({ play: i + 1, yards: rec.yards, cumulative: Math.max(0, Math.min(100, rec.newYardLine)), scoredTD: !!rec.scoredTD, color });
+        });
+        return pts;
+      }
+      function drawDriveChart(svg, pts) {
+        if (!svg) return;
+        const NS = 'http://www.w3.org/2000/svg';
+        svg.innerHTML = '';
+        if (!pts.length) return;
+        const W = 440, H = 220, L = 40, R = 420, B = 180, T = 20;
+        const xFor = (i) => pts.length === 1 ? 230 : L + 30 + i * (R - L - 60) / (pts.length - 1);
+        const yFor = (yd) => B - (Math.max(0, Math.min(100, yd)) / 100) * (B - T);
+        const mk = (tag, attrs) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); svg.appendChild(n); return n; };
+        [0, 25, 50, 75, 100].forEach((yd) => {
+          const y = yFor(yd);
+          mk('line', { x1: L, y1: y, x2: R, y2: y, stroke: '#263248', 'stroke-width': 1, 'stroke-dasharray': yd === 0 ? '0' : '4 4' });
+          const t = mk('text', { x: 8, y: y + 4, fill: '#94A3B8', 'font-size': 10 }); t.textContent = String(yd);
+        });
+        mk('line', { x1: L, y1: T, x2: L, y2: B, stroke: '#263248', 'stroke-width': 1 });
+        mk('polyline', { points: pts.map((pt, i) => `${xFor(i)},${yFor(pt.cumulative)}`).join(' '), fill: 'none', stroke: '#22C55E', 'stroke-width': 3, 'stroke-linejoin': 'round' });
+        pts.forEach((pt, i) => {
+          const x = xFor(i), y = yFor(pt.cumulative);
+          mk('circle', { cx: x, cy: y, r: pt.scoredTD ? 9 : 7, fill: pt.color, stroke: '#0B1220', 'stroke-width': 2 });
+          const lbl = mk('text', { x, y: Math.max(12, y - 14), fill: pt.scoredTD ? '#F5B700' : '#CBD5E1', 'font-size': 11, 'font-weight': pt.scoredTD ? 700 : 400, 'text-anchor': 'middle' });
+          lbl.textContent = pt.scoredTD ? 'TD' : (pt.yards > 0 ? '+' + fmtYds(pt.yards) : fmtYds(pt.yards));
+          const num = mk('text', { x, y: B + 18, fill: pt.scoredTD ? '#F5B700' : '#94A3B8', 'font-size': 11, 'font-weight': pt.scoredTD ? 700 : 400, 'text-anchor': 'middle' });
+          num.textContent = pt.scoredTD ? `${pt.play} TD` : String(pt.play);
+        });
+      }
+      function renderDriveLog() {
+        const svg = el.driveLogSvg;
+        if (!svg) return;
+        const pts = driveLogPoints();
+        if (!pts.length) { el.finalDriveLog.classList.add('hidden'); return; }
+        el.finalDriveLog.classList.remove('hidden');
+        drawDriveChart(svg, pts);
+        el.driveLogCaption.textContent = pts.map((pt) => pt.scoredTD ? `Play ${pt.play}, TD` : `Play ${pt.play}, ${fmtYds(pt.yards)} yds`).join(' \u00b7 ');
+      }
+      // The Vault: date-anchored episodes, same for everyone. Records are database ready (utc_date keyed).
+      const VAULT_START_DATE = '2026-11-29';
+      function episodeNumberFor(dateKey) {
+        const d = Date.parse(dateKey + 'T00:00:00Z');
+        const st = Date.parse(VAULT_START_DATE + 'T00:00:00Z');
+        return Math.max(1, Math.floor((d - st) / 86400000) + 1);
+      }
+      function episodeDates() {
+        const out = [];
+        let cur = Date.parse(getUtcTodayKey() + 'T00:00:00Z');
+        const st = Date.parse(VAULT_START_DATE + 'T00:00:00Z');
+        while (cur >= st && out.length < 90) { out.push(new Date(cur).toISOString().slice(0, 10)); cur -= 86400000; }
+        return out;
+      }
+      function loadEpisodeVault() { try { return JSON.parse(localStorage.getItem('yardline_episode_vault_v1') || '{}') || {}; } catch (_) { return {}; } }
+      function saveEpisodeVault(v) { try { localStorage.setItem('yardline_episode_vault_v1', JSON.stringify(v)); } catch (_) {} }
+      function isBetterVaultDrive(a, b) {
+        if (!b) return true;
+        if (a.touchdowns !== b.touchdowns) return a.touchdowns > b.touchdowns;
+        const ap = a.playsToTD || 99, bp = b.playsToTD || 99;
+        if (ap !== bp) return ap < bp;
+        return a.totalYards > b.totalYards;
+      }
+      function saveCurrentDriveToVault(stats) {
+        if (state.mode !== 'daily') return;
+        const date = getUtcTodayKey();
+        const rec = {
+          utc_date: date, episode: episodeNumberFor(date), touchdowns: state.touchdownsBanked,
+          playsToTD: state.playsToFirstTD, totalYards: state.totalYardsGained,
+          elapsedSec: state.driveElapsedSec || Math.max(1, Math.round((Date.now() - state.driveStartTime) / 1000)),
+          difficulty: state.difficulty, isPeeWee: !!state.isPeeWee, streak: (stats && stats.streak) || 0,
+          savedAt: new Date().toISOString(),
+          plays: state.playHistory.map(r => ({ prompt: r.prompt, canonical: r.canonical || r.userAnswer, tier: r.tier, yards: r.yards, baseYards: r.baseYards, speedBonus: r.speedBonus || 0, answerSeconds: r.answerSeconds, newYardLine: r.newYardLine, scoredTD: !!r.scoredTD })),
+        };
+        const v = loadEpisodeVault();
+        const key = date + (rec.isPeeWee ? '-peewee' : '');
+        const prev = v[key];
+        rec.attempts = ((prev && prev.attempts) || 0) + 1;
+        if (isBetterVaultDrive(rec, prev)) v[key] = rec; else if (prev) { prev.attempts = rec.attempts; v[key] = prev; }
+        saveEpisodeVault(v);
+      }
+      function getEpisodePrompts(dateKey, isPeeWee) {
+        const pool = isPeeWee ? PEEWEE_VAULT : GENERAL_VAULT;
+        if (hostedDailySchedule && Array.isArray(hostedDailySchedule[dateKey])) {
+          const byId = Object.fromEntries(pool.map(p => [p.prompt_id, p]));
+          const pinned = hostedDailySchedule[dateKey].map(id => byId[id]).filter(Boolean);
+          if (pinned.length >= 7) return pinned.slice(0, 7);
+        }
+        const seed = `YARDLINE-DAILY-${DAILY_POOL_VERSION}-${dateKey}-${isPeeWee ? 'peewee' : 'standard'}`;
+        const rng = createSeededRng(seed);
+        const shuffled = [...pool];
+        for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+        const deck = []; const remaining = [...shuffled];
+        while (remaining.length > 0 && deck.length < 7) {
+          const lastCat = deck.length ? deck[deck.length - 1].cat : null;
+          const idx = remaining.findIndex(p => p.cat !== lastCat);
+          deck.push(remaining.splice(idx !== -1 ? idx : 0, 1)[0]);
+        }
+        return deck;
+      }
+      function vaultPoints(rec) {
+        return rec.plays.map((r, i) => ({ play: i + 1, yards: r.yards, cumulative: Math.max(0, Math.min(100, r.newYardLine)), scoredTD: !!r.scoredTD, color: r.scoredTD ? '#F5B700' : r.yards >= 70 ? '#22C55E' : r.yards >= 40 ? '#3B82F6' : r.yards > 0 ? '#E2E8F0' : '#EF4444' }));
+      }
+      function showVaultEpisode(date) {
+        const vault = loadEpisodeVault();
+        const rec = vault[date] || vault[date + '-peewee'];
+        const ep = episodeNumberFor(date);
+        const dateStr = new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+        el.vaultDetail.classList.remove('hidden');
+        el.vaultDetailTitle.textContent = `Episode #${ep} \u00b7 ${dateStr}` + (rec && rec.isPeeWee ? ' \u00b7 PeeWee' : '');
+        const prompts = getEpisodePrompts(date, rec ? rec.isPeeWee : state.isPeeWee);
+        if (rec) {
+          el.vaultSvg.classList.remove('hidden');
+          drawDriveChart(el.vaultSvg, vaultPoints(rec));
+          el.vaultDetailCaption.textContent = `${rec.touchdowns} TD \u00b7 ${fmtYds(rec.totalYards)} yds \u00b7 ` + rec.plays.map((r, i) => r.scoredTD ? `Play ${i + 1}, TD` : `Play ${i + 1}, ${fmtYds(r.yards)} yds`).join(' \u00b7 ');
+        } else {
+          el.vaultSvg.classList.add('hidden');
+          el.vaultDetailCaption.textContent = date === getUtcTodayKey() ? 'Today\u2019s episode. Play Daily to log your drive here.' : 'Not played yet. These are the 7 prompts everyone got that day.';
+        }
+        el.vaultPrompts.innerHTML = '';
+        prompts.forEach((p, i) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-start justify-between gap-3 py-2 border-b border-hairline last:border-0';
+          const left = document.createElement('div'); left.className = 'min-w-0';
+          const t1 = document.createElement('div'); t1.className = 'text-[11px] text-slate-400'; t1.textContent = `${i + 1}. ${(p.cat || p.category || 'GENERAL').toString().toUpperCase()}`;
+          const t2 = document.createElement('div'); t2.className = 'text-sm font-semibold text-white mt-0.5'; t2.textContent = p.prompt || '';
+          left.appendChild(t1); left.appendChild(t2);
+          const right = document.createElement('div'); right.className = 'text-right shrink-0 tabular-nums';
+          const played = rec && rec.plays[i];
+          if (played) {
+            const a = document.createElement('div'); a.className = 'text-xs font-bold text-white'; a.textContent = played.canonical || '';
+            const b = document.createElement('div'); b.className = 'text-[11px] font-bold ' + (played.scoredTD ? 'text-gold' : played.yards > 0 ? 'text-turf' : 'text-flag'); b.textContent = played.scoredTD ? 'TD' : `${fmtYds(played.yards)} yds`;
+            right.appendChild(a); right.appendChild(b);
+          }
+          row.appendChild(left); row.appendChild(right);
+          el.vaultPrompts.appendChild(row);
+        });
+        try { el.vaultDetail.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+      }
+      function refreshVaultSheet() {
+        const vault = loadEpisodeVault();
+        const played = Object.values(vault);
+        el.vaultEpisodesCount.textContent = String(played.length);
+        el.vaultTDsCount.textContent = String(played.reduce((a, r) => a + (r.touchdowns || 0), 0));
+        el.vaultBestYds.textContent = played.length ? fmtYds(Math.max(...played.map(r => r.totalYards || 0))) : '0';
+        el.vaultList.innerHTML = '';
+        episodeDates().forEach((date) => {
+          const rec = vault[date] || vault[date + '-peewee'];
+          const ep = episodeNumberFor(date);
+          const dateStr = new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+          const row = document.createElement('button'); row.type = 'button';
+          row.className = 'w-full text-left rounded-2xl border p-3.5 ' + (rec && rec.touchdowns > 0 ? 'bg-obsidian border-gold/40' : 'bg-obsidian border-hairline');
+          const top = document.createElement('div'); top.className = 'flex items-center justify-between gap-3';
+          const title = document.createElement('div'); title.className = 'font-bold text-white text-sm'; title.textContent = `Episode #${ep} \u00b7 ${dateStr}`;
+          const status = document.createElement('div');
+          const st = rec ? (rec.touchdowns > 0 ? `TD in ${rec.playsToTD}` : 'No TD') : (date === getUtcTodayKey() ? 'Today' : 'Not played');
+          status.className = 'text-xs font-bold ' + (rec && rec.touchdowns > 0 ? 'text-gold' : rec ? 'text-flag' : 'text-slate-400'); status.textContent = st;
+          top.appendChild(title); top.appendChild(status);
+          const sub = document.createElement('div'); sub.className = 'mt-1 text-xs text-slate-400';
+          sub.textContent = rec ? `${fmtYds(rec.totalYards)} yds \u00b7 ` + rec.plays.map((r, i) => r.scoredTD ? `P${i + 1} TD` : `P${i + 1} ${fmtYds(r.yards)}`).join(', ') : 'Same 7 prompts for everyone \u00b7 tap to see them';
+          row.appendChild(top); row.appendChild(sub);
+          row.addEventListener('click', () => showVaultEpisode(date));
+          el.vaultList.appendChild(row);
+        });
+      }
+      function buildDriveLogImage() {
+        return new Promise((resolve, reject) => {
+          try {
+            const pts = driveLogPoints();
+            const stats = loadStats();
+            const c = document.createElement('canvas');
+            c.width = 880; c.height = 640;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0B1220'; ctx.fillRect(0, 0, 880, 640);
+            ctx.fillStyle = '#F8FAFC'; ctx.font = '800 44px system-ui, sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('YARDLINE', 48, 72);
+            ctx.fillStyle = '#94A3B8'; ctx.font = '700 22px system-ui, sans-serif';
+            const dateStr = new Date(getUtcTodayKey() + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+            ctx.fillText(state.mode === 'daily' ? `Daily, ${dateStr}` : 'Drive', 48, 108);
+            const headline = state.touchdownsBanked > 0
+              ? `Touchdown in ${state.playsToFirstTD} play${state.playsToFirstTD === 1 ? '' : 's'}`
+              : 'Turnover on Downs';
+            ctx.fillStyle = '#FFFFFF'; ctx.font = '800 52px system-ui, sans-serif';
+            ctx.fillText(headline, 48, 172);
+            ctx.fillStyle = '#A7F3D0'; ctx.font = '700 28px system-ui, sans-serif';
+            ctx.fillText(`${fmtYds(state.totalYardsGained)} yards` + (state.mode === 'daily' && stats.streak > 0 ? `  \u00b7  ${stats.streak} day streak` : ''), 48, 214);
+            const L = 90, R = 830, B = 520, T = 260;
+            const xFor = (i) => pts.length === 1 ? 460 : L + 40 + i * (R - L - 80) / (pts.length - 1);
+            const yFor = (yd) => B - (Math.max(0, Math.min(100, yd)) / 100) * (B - T);
+            ctx.strokeStyle = '#263248'; ctx.lineWidth = 2; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillStyle = '#94A3B8'; ctx.textAlign = 'left';
+            [0, 25, 50, 75, 100].forEach((yd) => {
+              const y = yFor(yd);
+              ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
+              ctx.fillText(String(yd), 48, y + 7);
+            });
+            ctx.strokeStyle = '#22C55E'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.beginPath();
+            pts.forEach((pt, i) => { const x = xFor(i), y = yFor(pt.cumulative); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+            ctx.stroke();
+            pts.forEach((pt, i) => {
+              const x = xFor(i), y = yFor(pt.cumulative);
+              ctx.beginPath(); ctx.arc(x, y, pt.scoredTD ? 16 : 12, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#0B1220'; ctx.stroke();
+              ctx.font = (pt.scoredTD ? '800 22px' : '600 20px') + ' system-ui, sans-serif'; ctx.textAlign = 'center';
+              ctx.fillStyle = pt.scoredTD ? '#F5B700' : '#CBD5E1';
+              ctx.fillText(pt.scoredTD ? 'TD' : (pt.yards > 0 ? '+' + fmtYds(pt.yards) : fmtYds(pt.yards)), x, Math.max(250, y - 24));
+              ctx.fillStyle = pt.scoredTD ? '#F5B700' : '#94A3B8';
+              ctx.fillText(pt.scoredTD ? `${pt.play} TD` : String(pt.play), x, B + 36);
+            });
+            ctx.textAlign = 'left'; ctx.fillStyle = '#64748B'; ctx.font = '600 20px system-ui, sans-serif';
+            ctx.fillText('Answer. Drive. Score.  \u00b7  arich2day.github.io/yardline', 48, 600);
+            c.toBlob((blob) => blob ? resolve(blob) : reject(new Error('image failed')), 'image/png');
+          } catch (e) { reject(e); }
+        });
+      }
+      async function shareFinalAsImage() {
+        const text = buildShareCardText();
+        try {
+          const blob = await buildDriveLogImage();
+          const file = new File([blob], 'yardline-drive.png', { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+            await navigator.share({ title: 'YARDLINE', text, files: [file] });
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'yardline-drive.png'; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          copyTextToClipboard(text);
+          showToast('Image downloaded, text copied');
+        } catch (_) {
+          shareOrCopy(text, 'YARDLINE Box Score');
+        }
       }
 
       function renderFinalScreen() {
@@ -2272,6 +3521,7 @@
           }
         }
         saveStats(stats);
+        saveCurrentDriveToVault(stats);
         submitDailyScore(stats);
 
         const modeLabel = state.mode === 'daily'
@@ -2280,7 +3530,8 @@
             ? 'HEAD-TO-HEAD · FINAL'
             : 'PRACTICE DRIVE · FINAL';
         el.finalModeEyebrow.textContent = modeLabel;
-        el.finalTotalYards.textContent = String(state.totalYardsGained);
+        el.finalTotalYards.textContent = fmtYds(state.totalYardsGained);
+        renderDriveLog();
 
         if (wonDrive) {
           el.finalSubline.textContent = `${state.touchdownsBanked} Touchdown${state.touchdownsBanked === 1 ? '' : 's'} · TD #1 in ${state.playsToFirstTD} play${state.playsToFirstTD === 1 ? '' : 's'} (${state.driveElapsedSec}s)`;
@@ -2341,7 +3592,7 @@
 
           const ydsLine = document.createElement('div');
           ydsLine.className = `text-sm font-extrabold ${rec.scoredTD ? 'text-gold' : rec.yards > 0 ? 'text-turf' : 'text-flag'}`;
-          ydsLine.textContent = rec.scoredTD ? `TD (+${rec.yards})` : rec.yards > 0 ? `+${rec.yards} yds` : `${rec.yards} yds`;
+          ydsLine.textContent = rec.scoredTD ? `TD (+${fmtYds(rec.yards)})` : rec.yards > 0 ? `+${fmtYds(rec.yards)} yds` : `${fmtYds(rec.yards)} yds`;
 
           const tierLine = document.createElement('div');
           tierLine.className = 'text-[10px] font-semibold text-slate-400 uppercase';
@@ -2358,17 +3609,20 @@
 
       function buildShareCardText() {
         const stats = loadStats();
+        const dateStr = new Date(getUtcTodayKey() + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
         const header = state.mode === 'daily'
-          ? `🏈 YARDLINE Daily (${getUtcTodayKey()} UTC)`
-          : '🏈 YARDLINE Drive';
+          ? `YARDLINE Daily, ${dateStr}`
+          : 'YARDLINE Drive';
         const tdLine = state.touchdownsBanked > 0
-          ? `🏆 ${state.touchdownsBanked} TD${state.touchdownsBanked === 1 ? '' : 's'} (TD #1 in ${state.playsToFirstTD} plays) · ${state.totalYardsGained} yds`
-          : `🛑 Turnover on Downs · ${state.totalYardsGained} yds`;
-        const streakLine = state.mode === 'daily' && stats.streak > 0 ? `\n🔥 ${stats.streak} Day Streak` : '';
+          ? `${state.touchdownsBanked} TD in ${state.playsToFirstTD} play${state.playsToFirstTD === 1 ? '' : 's'} \u00b7 ${fmtYds(state.totalYardsGained)} yds`
+          : `Turnover on Downs \u00b7 ${fmtYds(state.totalYardsGained)} yds`;
+        const playLines = state.playHistory.map((r, i) => r.scoredTD ? `P${i + 1} TD` : `P${i + 1} ${fmtYds(r.yards)} yds`).join(', ');
         const strips = state.playHistory.map(r => (
-          r.scoredTD ? '🟨' : r.yards >= 70 ? '🟩' : r.yards >= 40 ? '🟦' : r.yards > 0 ? '⬜' : '🟥'
+          r.scoredTD ? '\u{1F7E8}' : r.yards >= 70 ? '\u{1F7E9}' : r.yards >= 40 ? '\u{1F7E6}' : r.yards > 0 ? '\u{2B1C}' : '\u{1F7E5}'
         )).join('');
-        return `${header}\n${tdLine}${streakLine}\n${strips}`;
+        const streakLine = state.mode === 'daily' && stats.streak > 0 ? `\n\u{1F525} ${stats.streak} Day Streak` : '';
+        const playUrl = window.location.href.startsWith('http') ? window.location.href.split('#')[0] : 'https://arich2day.github.io/yardline/';
+        return `${header}\n${tdLine}\n${playLines}\n${strips}${streakLine}\nPlay it: ${playUrl}`;
       }
 
       function buildChallengeLink() {
@@ -2438,7 +3692,7 @@
       el.btnRunUpScore.addEventListener('click', () => startRunUpScoreDrive());
 
       el.btnShareFinal.addEventListener('click', () => {
-        shareOrCopy(buildShareCardText(), 'YARDLINE Box Score');
+        shareFinalAsImage();
       });
 
       el.btnChallengeFriend.addEventListener('click', () => {
@@ -2480,6 +3734,11 @@
       el.btnCloseSettings.addEventListener('click', closeSettings);
       el.sheetSettings.addEventListener('click', (e) => { if (e.target === el.sheetSettings) closeSettings(); });
 
+      const openVault = () => { refreshVaultSheet(); el.vaultDetail.classList.add('hidden'); el.sheetVault.classList.remove('hidden'); };
+      const closeVault = () => el.sheetVault.classList.add('hidden');
+      el.btnOpenVault.addEventListener('click', openVault);
+      el.btnCloseVault.addEventListener('click', closeVault);
+      el.sheetVault.addEventListener('click', (e) => { if (e.target === el.sheetVault) closeVault(); });
       el.btnOpenStats.addEventListener('click', openStats);
       el.btnCloseStats.addEventListener('click', closeStats);
       el.sheetStats.addEventListener('click', (e) => { if (e.target === el.sheetStats) closeStats(); });
