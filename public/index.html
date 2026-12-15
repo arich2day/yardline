@@ -8,6 +8,18 @@
   <meta name="apple-mobile-web-app-title" content="YARDLINE" />
   <meta name="theme-color" content="#0A0C10" />
   <title>YARDLINE — Deep-Cut Football Trivia</title>
+  <meta name="description" content="Answer. Drive. Score. Rarer answers throw deeper in this football trivia drive game." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="YARDLINE — Deep-Cut Football Trivia" />
+  <meta property="og:description" content="Answer. Drive. Score. Rarer answers throw deeper. 7 plays to score." />
+  <meta property="og:url" content="https://arich2day.github.io/yardline/" />
+  <meta property="og:image" content="https://arich2day.github.io/yardline/og-share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="YARDLINE — Deep-Cut Football Trivia" />
+  <meta name="twitter:description" content="Answer. Drive. Score. Rarer answers throw deeper. 7 plays to score." />
+  <meta name="twitter:image" content="https://arich2day.github.io/yardline/og-share.png" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -625,15 +637,18 @@
       <div id="finalBreakdownList" class="ios-scroll mt-5 divide-y divide-hairline rounded-2xl bg-obsidian/65 border border-hairline max-h-[260px] overflow-y-auto">
       </div>
 
-      <!-- Two Primary Buttons -->
+      <!-- Share Actions -->
       <div class="mt-5 grid grid-cols-2 gap-3">
         <button id="btnShareFinal" type="button" class="btn-primary w-full bg-gold text-obsidian text-base">
-          Share
+          Share image
         </button>
-        <button id="btnDoneFinal" type="button" class="btn-primary w-full bg-slateelev border border-hairline text-white hover:bg-white/5 text-base">
-          Done
+        <button id="btnCopyLinkFinal" type="button" class="btn-primary w-full bg-slateelev border border-hairline text-white hover:bg-white/5 text-base">
+          Copy link
         </button>
       </div>
+      <button id="btnDoneFinal" type="button" class="btn-primary mt-3 w-full bg-slateelev border border-hairline text-white hover:bg-white/5 text-base">
+        Done
+      </button>
 
       <!-- Subtle Challenge a Friend Link -->
       <div class="mt-4 text-center">
@@ -2667,6 +2682,7 @@
         driveLogSvg: byId('driveLogSvg'),
         driveLogCaption: byId('driveLogCaption'),
         btnShareFinal: byId('btnShareFinal'),
+        btnCopyLinkFinal: byId('btnCopyLinkFinal'),
         btnDoneFinal: byId('btnDoneFinal'),
         btnChallengeFriend: byId('btnChallengeFriend'),
         // Sheets
@@ -3472,7 +3488,7 @@
         });
       }
       async function shareFinalAsImage() {
-        const text = buildShareCardText();
+        const text = buildShareCardText(false);
         try {
           const blob = await buildDriveLogImage();
           const file = new File([blob], 'yardline-drive.png', { type: 'image/png' });
@@ -3484,10 +3500,16 @@
           const a = document.createElement('a'); a.href = url; a.download = 'yardline-drive.png'; a.click();
           setTimeout(() => URL.revokeObjectURL(url), 5000);
           copyTextToClipboard(text);
-          showToast('Image downloaded, text copied');
+          showToast('Image downloaded, caption copied');
         } catch (_) {
           shareOrCopy(text, 'YARDLINE Box Score');
         }
+      }
+
+      function copyGameLink() {
+        const gameUrl = window.location.href.startsWith('http') ? window.location.href.split('#')[0] : 'https://arich2day.github.io/yardline/';
+        const ok = copyTextToClipboard(gameUrl);
+        showToast(ok ? 'Link copied' : 'Unable to copy automatically');
       }
 
       function renderFinalScreen() {
@@ -3607,7 +3629,7 @@
         });
       }
 
-      function buildShareCardText() {
+      function buildShareCardText(includeUrl = true) {
         const stats = loadStats();
         const dateStr = new Date(getUtcTodayKey() + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
         const header = state.mode === 'daily'
@@ -3622,7 +3644,8 @@
         )).join('');
         const streakLine = state.mode === 'daily' && stats.streak > 0 ? `\n\u{1F525} ${stats.streak} Day Streak` : '';
         const playUrl = window.location.href.startsWith('http') ? window.location.href.split('#')[0] : 'https://arich2day.github.io/yardline/';
-        return `${header}\n${tdLine}\n${playLines}\n${strips}${streakLine}\nPlay it: ${playUrl}`;
+        const linkLine = includeUrl ? `\nPlay it: ${playUrl}` : '';
+        return `${header}\n${tdLine}\n${playLines}\n${strips}${streakLine}${linkLine}`;
       }
 
       function buildChallengeLink() {
@@ -3693,6 +3716,10 @@
 
       el.btnShareFinal.addEventListener('click', () => {
         shareFinalAsImage();
+      });
+
+      el.btnCopyLinkFinal.addEventListener('click', () => {
+        copyGameLink();
       });
 
       el.btnChallengeFriend.addEventListener('click', () => {
