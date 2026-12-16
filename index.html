@@ -2231,10 +2231,11 @@
           const timeoutId = setTimeout(() => controller.abort(), 7000);
           const resp = await fetch('/api/judge', {
             method: 'POST',
+            credentials: 'same-origin',
             signal: controller.signal,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              prompt: promptObj.prompt,
+              prompt_id: promptObj.prompt_id,
               answer: cleaned,
               mode: isPeeWee ? 'peewee' : 'standard',
               difficulty: difficultyId,
@@ -2355,18 +2356,18 @@
           const totalElapsed = Math.max(1, Math.round((Date.now() - state.driveStartTime) / 1000));
           await fetch('/api/leaderboard', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               utc_date: getUtcTodayKey(),
               mode: state.isPeeWee ? 'peewee' : 'standard',
               difficulty: state.difficulty,
               room_code: getLeaderboardRoom(),
-              player_id: getOrCreatePlayerId(),
               player_name: (state.playerName || 'Guest').slice(0, 20),
               touchdowns: state.touchdownsBanked,
               plays_to_td: state.playsToFirstTD,
               elapsed_sec: totalElapsed,
-              total_yards: state.totalYardsGained,
+              total_yards: Math.round(state.totalYardsGained),
               streak: stats.streak || 0,
             }),
           });
@@ -2388,9 +2389,8 @@
             date: getUtcTodayKey(),
             mode: state.isPeeWee ? 'peewee' : 'standard',
             room,
-            player_id: getOrCreatePlayerId(),
           });
-          const resp = await fetch(`/api/leaderboard?${params.toString()}`);
+          const resp = await fetch(`/api/leaderboard?${params.toString()}`, { credentials: 'same-origin' });
           if (!resp.ok) throw new Error('leaderboard unavailable');
           const data = await resp.json();
           const entries = data.entries || [];
@@ -2403,7 +2403,7 @@
           entries.forEach((e) => {
             const row = document.createElement('div');
             row.className = 'px-4 py-3 flex items-center justify-between gap-3';
-            const isMe = e.player_id === getOrCreatePlayerId();
+            const isMe = Boolean(e.is_caller);
             const left = document.createElement('div');
             left.className = 'min-w-0 flex-1';
             const nameLine = document.createElement('div');
@@ -2557,13 +2557,31 @@
 
       function decodeH2HPayload(hashStr) {
         try {
-          const m = String(hashStr || '').match(/h2h=([A-Za-z0-9\-_]+)/);
+          const rawHash = String(hashStr || '');
+          if (rawHash.length > 2048) return null;
+          const m = rawHash.match(/h2h=([A-Za-z0-9\-_]{1,1500})/);
           if (!m) return null;
           let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
           while (b64.length % 4) b64 += '=';
           const json = decodeURIComponent(escape(atob(b64)));
           const data = JSON.parse(json);
-          if (data && typeof data.s === 'string' && Array.isArray(data.y)) return data;
+          if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+          if (typeof data.s !== 'string' || !data.s.trim() || data.s.length > 64) return null;
+          if (!Array.isArray(data.y) || data.y.length > 50) return null;
+          // Play yards carry speed-bonus tenths and can pass 99, so accept
+          // finite one-decimal values instead of integers only.
+          const cleanY = data.y.map((v) => Math.round(Number(v) * 10) / 10);
+          if (cleanY.some((v) => !Number.isFinite(v) || v < -50 || v > 120)) return null;
+          const cleanName = typeof data.n === 'string'
+            ? data.n.replace(/[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069\u200E\u200F]/g, '').trim().slice(0, 20) || 'Friend'
+            : 'Friend';
+          const td = Number.isInteger(Number(data.td)) ? Math.max(0, Math.min(12, Number(data.td))) : 0;
+          const tNum = Number(data.t);
+          const t = Number.isFinite(tNum) ? Math.max(0, Math.min(1320, Math.round(tNum * 10) / 10)) : 0;
+          const pNum = Number(data.p);
+          const p = Number.isInteger(pNum) && ((pNum >= 1 && pNum <= 7) || pNum === 99) ? pNum : 99;
+          const pw = data.pw === 1 ? 1 : 0;
+          return { s: data.s.trim(), n: cleanName, t, td, p, pw, y: cleanY };
         } catch (_) {}
         return null;
       }
