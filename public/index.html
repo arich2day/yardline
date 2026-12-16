@@ -1973,6 +1973,15 @@
           .trim();
       }
 
+      function stripLeadingArticle(norm) {
+        return String(norm || '').replace(/^(the|a|an)\s+/, '');
+      }
+
+      function letterMatches(norm, letter) {
+        if (!letter) return true;
+        return stripLeadingArticle(norm).startsWith(letter.toLowerCase());
+      }
+
       function promptLetter(promptObj) {
         if (promptObj && promptObj.letter) return String(promptObj.letter).toUpperCase();
         const m = String((promptObj && promptObj.prompt) || '').match(/starting with (?:the letter )?"([A-Za-z])"/i);
@@ -1987,9 +1996,10 @@
           const text = String(item || '').trim();
           if (!text) return;
           const norm = normalizeAnswerText(text);
-          if (!norm || seen.has(norm)) return;
-          if (letter && !norm.startsWith(letter.toLowerCase())) return;
-          seen.add(norm);
+          const key = stripLeadingArticle(norm);
+          if (!key || seen.has(key)) return;
+          if (letter && !letterMatches(norm, letter)) return;
+          seen.add(key);
           out.push(text);
         });
         return out.slice(0, 2);
@@ -2021,13 +2031,13 @@
 
       function findBankSuggestions(promptObj, rawInput) {
         if (!promptObj || !Array.isArray(promptObj.answers)) return [];
-        const query = normalizeAnswerText(rawInput);
+        const query = stripLeadingArticle(normalizeAnswerText(rawInput));
         if (query.length < 2) return [];
 
         const scored = [];
         for (const entry of promptObj.answers) {
           const forms = [entry.canonical_name, ...(entry.aliases || [])]
-            .map(normalizeAnswerText)
+            .map(f => stripLeadingArticle(normalizeAnswerText(f)))
             .filter(Boolean);
 
           let bestScore = Infinity;
@@ -2060,7 +2070,7 @@
 
       function matchPreScoredAnswer(promptObj, rawInput, isPeeWee = false) {
         if (!promptObj || !Array.isArray(promptObj.answers)) return null;
-        const query = normalizeAnswerText(rawInput);
+        const query = stripLeadingArticle(normalizeAnswerText(rawInput));
         if (!query) return null;
 
         let bestMatch = null;
@@ -2068,7 +2078,7 @@
 
         for (const entry of promptObj.answers) {
           const forms = [entry.canonical_name, ...(entry.aliases || [])]
-            .map(normalizeAnswerText)
+            .map(f => stripLeadingArticle(normalizeAnswerText(f)))
             .filter(Boolean);
 
           for (const f of forms) {
@@ -2285,7 +2295,7 @@
         }
 
         const letter = promptLetter(promptObj);
-        if (letter && !norm.startsWith(letter.toLowerCase())) {
+        if (letter && !letterMatches(norm, letter)) {
           return {
             valid: false,
             canonical: cleaned,
@@ -2293,14 +2303,15 @@
             yards: sackPenalty,
             crowd: '0% (Wrong letter)',
             route: describeRoute(sackPenalty),
-            commentary: `That starts with ${norm.charAt(0).toUpperCase()}, but this snap needed ${letter}.`,
+            commentary: `That starts with ${stripLeadingArticle(norm).charAt(0).toUpperCase()}, but this snap needed ${letter}.`,
             common: commonExamples,
             rare: rareExamples,
           };
         }
 
-        const isCommonSample = commonExamples.some(c => normalizeAnswerText(c) === norm);
-        const isRareSample = rareExamples.some(r => normalizeAnswerText(r) === norm);
+        const strippedNorm = stripLeadingArticle(norm);
+        const isCommonSample = commonExamples.some(c => stripLeadingArticle(normalizeAnswerText(c)) === strippedNorm);
+        const isRareSample = rareExamples.some(r => stripLeadingArticle(normalizeAnswerText(r)) === strippedNorm);
         const tier = isRareSample ? 'Top Tier' : isCommonSample ? 'Common' : norm.length >= 10 ? 'Very Rare' : norm.length >= 6 ? 'Rare' : 'Uncommon';
         const tierMeta = TIERS[tier];
         const yards = computeAdjustedYards(tierMeta.baseYards, difficultyId, isPeeWee);
