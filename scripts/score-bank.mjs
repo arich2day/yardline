@@ -197,10 +197,10 @@ async function scoreWithGemini(promptObj) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) fail('LLM mode needs GEMINI_API_KEY in the environment.');
   const names = promptObj.answers.map((a) => a.canonical_name).join(', ');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
   const resp = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: 'You score trivia answers by how many people would say them. Return JSON only.' }] },
       contents: [{ parts: [{ text: `Prompt: "${promptObj.prompt}"\nAnswers: ${names}\nReturn JSON {"scores":[{"canonical_name":"...","tier":"Common|Uncommon|Rare|Very Rare|Top Tier|Too Obscure","note":"..."}]}. Use Too Obscure only for answers that do not fit the prompt or are not real answers.` }] }],
